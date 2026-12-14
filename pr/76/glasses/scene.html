@@ -1,0 +1,34 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <title>Gridvail dungeon</title>
+  <style>
+    html, body, #bevy { margin: 0; width: 100%; height: 100%; display: block; overflow: hidden; background: black; }
+  </style>
+</head>
+<body>
+  <canvas id="bevy" tabindex="-1"></canvas>
+  <script type="module">
+    // Isolate Bevy's event loop so switching maps or recovering from a lost
+    // context can dispose of the entire scene without losing menu history.
+    const host = window.frameElement?.gridvail;
+    if (host) host.connected = true;
+    function failure(reason) {
+      // Winit uses this exception to hand control to the browser.
+      if (!String(reason).includes("Using exceptions for control flow")) host?.failed(reason);
+    }
+    window.addEventListener("error", event => failure(event.error || event.message));
+    window.addEventListener("unhandledrejection", event => failure(event.reason));
+    document.getElementById("bevy").addEventListener("webglcontextlost", () => failure("WebGL context lost"));
+    try {
+      const probe = document.createElement("canvas").getContext("webgl2");
+      if (!probe) throw Error("WebGL 2 unavailable");
+      probe.getExtension("WEBGL_lose_context")?.loseContext();
+      const {default: init, wake_display} = await import("./full/gridvail.js");
+      host.wake = wake_display;
+      await init();
+    } catch (error) { failure(error); }
+  </script>
+</body>
+</html>

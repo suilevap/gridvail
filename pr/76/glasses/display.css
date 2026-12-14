@@ -15,8 +15,8 @@
 [hidden] { display: none !important; }
 body, h1, p { margin: 0; }
 body { height: 100vh; height: 100dvh; display: grid; place-items: center; }
-main { width: min(100vw, 100vh); width: min(100vw, 100dvh); height: 100%; max-height: 100vw; min-height: 0; }
-section { height: 100%; padding: 4vmin; display: grid; gap: 2.5vmin; }
+main { display: grid; width: min(100vw, 100vh); width: min(100vw, 100dvh); height: 100%; max-height: 100vw; min-height: 0; }
+section { grid-area: 1 / 1; min-width: 0; min-height: 0; height: 100%; padding: 4vmin; display: grid; gap: 2.5vmin; }
 button {
   background: #182833;
   color: white;
@@ -51,7 +51,7 @@ header img { width: 7vmin; }
   background: #000;
   touch-action: none;
 }
-canvas { position: absolute; inset: 0; width: 100%; height: 100%; }
+canvas, #board iframe { position: absolute; inset: 0; width: 100%; height: 100%; }
 footer { font-size: .9em; color: var(--mint); }
 footer span:last-child { white-space: nowrap; color: #c6dfef; }
 #event.alarm { color: var(--coral); }
@@ -78,3 +78,6 @@ footer span:last-child { white-space: nowrap; color: #c6dfef; }
   #choices { grid-auto-rows: minmax(min-content, 1fr); align-content: start; }
   #level { font-size: .8em; }
 }
+/* Keep the scene at its actual size while loading and in the menu. */
+#play[inert], #play.intro header, #play.intro footer { visibility: hidden; }
+#board iframe { border: 0; pointer-events: none; }
