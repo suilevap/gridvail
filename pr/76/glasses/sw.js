@@ -1,7 +1,7 @@
 // One cache per Pages preview and revision. Leave other same-origin apps alone.
 const prefix = "gridvail:" + self.registration.scope;
-const cacheName = prefix + "19dd125f0371e863";
-const assets = ["./", "./index.html", "./display.css", "./gate.svg", "./app.js",
+const cacheName = prefix + "e97f2898c97fec82";
+const assets = ["./", "./index.html", "./display.css", "./gate.svg", "./unscii-8.ttf", "./app.js",
   "./wrist.js", "./draw.js", "./dungeon.js", "./dungeon_bg.wasm"]
   .map(path => new URL(path, self.registration.scope).href);
 

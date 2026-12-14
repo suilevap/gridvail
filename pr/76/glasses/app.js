@@ -1,4 +1,4 @@
-import {draw, hearts} from "./draw.js";
+import {draw} from "./draw.js";
 import {hasBand, watchWrist} from "./wrist.js";
 
 const $ = id => document.getElementById(id);
@@ -49,7 +49,7 @@ function redraw() {
 
 function render() {
   $("level").textContent = label(frame.map);
-  $("health").innerHTML = hearts(frame.hp, frame.max_hp);
+  $("health").textContent = `HP ${frame.hp}/${frame.max_hp}`;
   $("health").ariaLabel = frame.hp + " health";
   $("count").textContent = frame.keys;
   $("keys").ariaLabel = frame.keys + " keys";
@@ -179,9 +179,9 @@ function show(name) {
   } else if (name === "guide") {
     for (const line of [
       "Swipe to step or attack. Time waits for you.",
-      "Gold keys open doors. Mint gates lead to the next dungeon. Purple rings are portals.",
+      "You are @. Collect ♀ to unlock +. Find > to change dungeons. Purple ░ is a portal.",
       "The triangle points forward. Swipe forward to lunge, sideways to sweep or back to retreat.",
-      "Leave red squares before the next strike.",
+      "Dodge red × marks and outlined cells.",
     ]) {
       const p = document.createElement("p");
       p.textContent = line;
@@ -272,7 +272,7 @@ window.onpagehide = () => stopWrist?.();
 
 async function boot() {
   engine = await import("./dungeon.js");
-  await engine.default();
+  await Promise.all([engine.default(), document.fonts.load("32px Unscii")]);
   maps = engine.maps().sort((a, b) => Number(b.startsWith("map")) - Number(a.startsWith("map")));
   start(maps.includes(checkpoint) ? checkpoint : "map1");
   history.replaceState({name: "play"}, "");
