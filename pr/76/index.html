@@ -1,0 +1,41 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Gridvail for Meta Ray-Ban Display</title>
+<link rel="icon" href="./glasses/gate.svg">
+<style>
+  *{box-sizing:border-box} body{margin:0;background:#080f1c;color:#f1f7ff;font:1.1rem/1.5 system-ui,sans-serif}
+  main{width:min(95%,940px);margin:clamp(30px,10vh,120px) auto;padding:1em}
+  section{display:grid;grid-template-columns:1fr minmax(270px,40%);gap:clamp(30px,6vw,70px);align-items:center}
+  h1{font-size:clamp(3rem,7vw,5rem);letter-spacing:-.05em;line-height:1;margin:20px 0 30px}
+  header{color:#75f4df;font:bold .88rem monospace;letter-spacing:.1em;display:flex;gap:1em;align-items:center}
+  header img{width:38px;height:38px}a{color:#75f4df;text-underline-offset:4px}
+  ol{padding-left:1.3em}li{margin:14px 0;padding-left:.25em}li::marker{color:#75f4df;font-weight:700}
+  figure{margin:0;text-align:center}figure img{width:100%;display:block;border-radius:16px}
+  figcaption{color:#c1cfe0;font-size:1rem;margin-top:12px}
+  footer{border-top:1px solid #3c536b;margin-top:36px;padding-top:18px;color:#c1cfe0}
+  .play{display:inline-block;background:#75f4df;color:#080f1c;font-weight:700;padding:12px 22px;border-radius:8px;text-decoration:none;margin-top:8px}
+  @media(max-width:720px){main{margin:1em auto}section{grid-template-columns:1fr}figure{max-width:390px;margin:auto}}
+</style>
+<main>
+  <header><img src="./glasses/gate.svg" alt="">META RAY-BAN DISPLAY</header>
+  <section>
+    <div>
+      <h1>Gridvail</h1>
+      <p>Explore a dungeon one swipe at a time.</p>
+      <ol>
+        <li>Enable <a href="https://wearables.developer.meta.com/docs/develop/webapps/setup/">Developer Mode</a> in Meta AI with an eligible test account.</li>
+        <li>Look at the QR code with your glasses. Confirm Gridvail and pin it in the app grid.</li>
+        <li>Swipe to move or attack. Select to open the menu and enable speech or wrist zoom.</li>
+      </ol>
+      <a class="play" href="./glasses/">Play in browser →</a>
+    </div>
+    <figure>
+      <img src="./qr.png" alt="Gridvail install code for Meta Ray-Ban Display">
+      <figcaption>Developer preview · <a href="https://github.com/suilevap/gridvail/pull/76">PR #76</a></figcaption>
+    </figure>
+  </section>
+  <footer>To add manually, open <b>App Settings → Apps → Web Apps → Connect Web App</b> in Meta AI and paste <a style="overflow-wrap:anywhere" href="./glasses/">https://suilevap.github.io/gridvail/pr/76/glasses/</a>.</footer>
+</main>
+</html>
