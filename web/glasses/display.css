@@ -1,3 +1,7 @@
+@font-face {
+  font-family: Unscii;
+  src: url("./unscii-8.ttf") format("truetype");
+}
 :root {
   color-scheme: dark;
   --mint: #6cffe2;
@@ -38,8 +42,7 @@ header img { width: 7vmin; }
 #level { font-size: .95em; }
 #keys { color: var(--gold); justify-content: end; }
 #health { color: var(--coral); }
-svg { width: 5vmin; fill: currentColor; }
-.empty { color: #613f50; }
+#play header { font-family: monospace; }
 #board {
   position: relative;
   border: 0;

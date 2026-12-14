@@ -8,9 +8,11 @@ use bevy::{prelude::*, time::TimeUpdateStrategy};
 use pav_ecs_game_bevy_port::{
     app::{bundled_map, CurrentMap, GamePlugin, LoadMap, MapText, BUNDLED_MAPS},
     content::map::{parse_map, SpawnKind},
+    lighting::WHITE,
     model::*,
     schedule::StartupPhase,
     service::Services,
+    simulation::Rules,
 };
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
@@ -39,10 +41,16 @@ pub struct Dungeon {
     defeated: bool,
 }
 
-// Draw facing on the player, freeing the adjacent cell for keys and exits.
-fn hide_marker(mut commands: Commands, markers: Query<Entity, With<BoundTo>>) {
-    for marker in &markers {
-        commands.entity(marker).remove::<Glyph>();
+// Draw the player's triangle separately so it can't hide a key or exit.
+fn hide_marker(
+    mut commands: Commands,
+    markers: Query<(Entity, &BoundTo)>,
+    players: Query<(), With<Player>>,
+) {
+    for (marker, bound) in &markers {
+        if players.contains(bound.parent) {
+            commands.entity(marker).remove::<Glyph>();
+        }
     }
 }
 
@@ -117,10 +125,15 @@ impl Dungeon {
             .iter()
             .filter(|&&e| world.get::<Key>(e).is_some())
             .count();
+        let facing = player.get::<Facing>().unwrap().0;
         let frame = Frame {
             map,
             position: pos.to_array(),
-            facing: player.get::<Facing>().unwrap().0.to_array(),
+            facing: facing.to_array(),
+            marker: world
+                .resource::<Rules>()
+                .triangle
+                .symbol(Direction::of(facing)),
             hp: player.get::<Health>().unwrap().hp,
             max_hp: player.get::<Health>().unwrap().max,
             hit: self.hit,
@@ -173,6 +186,7 @@ struct Frame {
     map: &'static str,
     position: [i32; 2],
     facing: [i32; 2],
+    marker: char,
     hp: i32,
     max_hp: i32,
     hit: bool,
@@ -186,49 +200,68 @@ struct TileView {
     x: i32,
     y: i32,
     glyph: char,
-    visible: bool,
+    color: String,
     strike: bool,
 }
 
 fn tiles(world: &World, player: IVec2) -> Vec<TileView> {
     let frame = world.resource::<RenderBuffers>();
     let marks = &world.resource::<CellMarks>().0;
-    // Classify the winning objects before converting to pixel art. A wall,
-    // a rail and an enemy may otherwise have the same directional glyph.
-    let mut glyphs = vec![' '; frame.current.len()];
+    let rules = world.resource::<Rules>();
+    let mut cells = frame.current.clone();
     for object in &frame.objects {
+        let cell = &mut cells[frame.idx(object.pos).unwrap()];
+        // The camera stays north-up, but a view through a portal can turn.
+        let turns = i32::from(object.quarters);
+        if turns != 0 {
+            cell.ch = rules
+                .wall
+                .turned(cell.ch, turns)
+                .or_else(|| rules.v.turned(cell.ch, turns))
+                .or_else(|| rules.triangle.turned(cell.ch, turns))
+                .unwrap_or(cell.ch);
+        }
+        // Keep the game's own accent colours readable against real scenery.
+        // Scenery, portals, remembered cells and fog retain their lighting.
         let entity = world.entity(object.entity);
-        let glyph = if entity.contains::<Portal>() {
-            '░'
-        } else if entity.contains::<Wall>() {
-            '#'
-        } else if entity.contains::<Rail>() {
-            '='
-        } else if entity.contains::<Enemy>() && object.cell.ch != '!' {
-            'e'
-        } else {
-            object.cell.ch
-        };
-        glyphs[frame.idx(object.pos).unwrap()] = glyph;
+        if entity.contains::<Player>()
+            || entity.contains::<Enemy>()
+            || entity.contains::<Item>()
+            || entity.contains::<Exit>()
+            || entity.contains::<PressurePlate>()
+        {
+            cell.color = entity.get::<Glyph>().unwrap().color;
+        }
     }
+
     let mut tiles = Vec::new();
-    for (i, mut glyph) in glyphs.into_iter().enumerate() {
-        let seen = frame.seen[i];
-        if glyph == ' ' {
-            glyph = match frame.current[i].ch {
-                '░' => '░',
-                '.' => '.',
-                _ if seen.is_some() => '.',
-                _ => continue,
-            };
+    for (i, mut cell) in cells.into_iter().enumerate() {
+        if matches!(cell.ch, ' ' | '\0') {
+            continue;
+        }
+        // No idle frames to grow the strike animation. Show the final mark
+        // immediately, including on occupied cells and through portals.
+        let mark = frame.seen[i].and_then(|s| marks.iter().find(|(p, _)| *p == s.world));
+        if let Some((_, mark)) = mark {
+            if matches!(cell.ch, '.' | '░') {
+                cell = mark.ground;
+            } else {
+                cell.color = mark.tint;
+            }
+        }
+        // Lift low luminance on the additive display, keeping the light
+        // gradient and the contrast between visible and remembered cells.
+        if frame.seen[i].is_some() {
+            let lift = 150u8.saturating_sub(cell.color.grey().r);
+            cell.color = cell.color.lerp(WHITE, lift / 2);
         }
         let offset = frame.pos_of(i) - player;
         tiles.push(TileView {
             x: offset.x,
             y: offset.y,
-            glyph,
-            visible: seen.is_some(),
-            strike: seen.is_some_and(|s| marks.iter().any(|(cell, _)| *cell == s.world)),
+            glyph: cell.ch,
+            color: cell.color.hex(),
+            strike: mark.is_some(),
         });
     }
     tiles

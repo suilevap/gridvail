@@ -24,6 +24,20 @@ test("every offered map has a player and accepts input", () => {
   }
 });
 
+test("glasses keep the game font, connected walls, light levels and direction rules", () => {
+  const font = readFileSync(new URL("../assets/fonts/unscii-8.ttf", import.meta.url));
+  assert.deepEqual(readFileSync(new URL("../dist/glasses/unscii-8.ttf", import.meta.url)), font);
+  const game = new Dungeon("map1");
+  const f = frame(game);
+  assert.equal(f.marker, "▲");
+  assert.equal(walk(game, "L").marker, "◄");
+  assert.ok(f.tiles.some(t => t.glyph === "═"));
+  assert.ok(f.tiles.some(t => t.glyph === "║"));
+  const shades = new Set(f.tiles.filter(t => t.glyph === ".").map(t => t.color));
+  assert.ok(shades.size > 1);
+  game.free();
+});
+
 test("one gesture, one turn, with the key still visible under the facing marker", () => {
   const game = new Dungeon("map1");
   assert.throws(() => game.step(1, 1));
@@ -49,7 +63,9 @@ test("portal movement and combat use the game simulation", () => {
   assert.deepEqual(walk(portal, "RRRRRRR").position, [39, 16]);
   portal.free();
   const game = new Dungeon("chasers");
-  assert.ok(walk(game, "WWWWWW").tiles.some(t => t.strike && !t.x && !t.y));
+  const aimed = walk(game, "WWWWWW");
+  assert.ok(aimed.tiles.some(t => t.strike && t.glyph === "×"));
+  assert.ok(aimed.tiles.some(t => t.strike && !t.x && !t.y && t.glyph === "@"));
   assert.ok(walk(game, "R").hit);
   game.free();
 });

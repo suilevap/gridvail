@@ -569,10 +569,11 @@ This requires **Meta Ray-Ban Display** with web apps, not audio-only glasses.
 - Swipe in a direction on the Neural Band or use directional touchpad input.
   One swipe spends a turn. Attacks commit immediately and the game waits
   between inputs. The map stays north-up through portals.
-- The mint triangle shows your facing. Step forward to lunge, sideways to
-  sweep, or back to retreat from an enemy ahead. Leave red strike squares
-  before the next turn. Pick up gold keys, walk into doors and find the
-  mint gate to change dungeons. Purple rings are portals.
+- The triangle beside `@` shows your facing. Step forward to lunge, sideways to
+  sweep, or back to retreat from an enemy ahead. Leave red `×` marks and outlined
+  cells before the next strike. Pick up keys (`♀`), walk into doors (`+`)
+  and find the exit (`>`) to change dungeons. Purple `░` marks a portal.
+  The board uses Gridvail’s Unscii-8 font, wall rules and per-cell lighting.
 - Select (index pinch) opens the menu. Choose **Wait one turn**, zoom,
   or **Maps** to start a fresh map. Back closes one menu at a time. Reload
   restarts the last map from its beginning when storage is available.
