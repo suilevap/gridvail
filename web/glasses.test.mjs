@@ -86,3 +86,43 @@ test("wrist roll supports either quaternion order and rejects vertical forearms"
   assert.equal(roll([h,h,0,0]), null);
   assert.equal(roll(null), null);
 });
+
+test("the offline build includes the full scene, WebGL binary and both generated JS modules", async () => {
+  const root = new URL("../dist/glasses/", import.meta.url);
+  const worker = readFileSync(new URL("sw.js", root), "utf8");
+  const bindings = readFileSync(new URL("full/gridvail.js", root), "utf8");
+  assert.ok(worker.includes('"./scene.html"'));
+  assert.ok(worker.includes('"./full/gridvail_bg.wasm"'));
+  assert.ok(bindings.includes("wake_display"));
+  for (const name of ["options", "display"]) {
+    const path = bindings.match(new RegExp("snippets/[^/]+/web/" + name + "\\.mjs"))?.[0];
+    assert.ok(path, name + " module missing");
+    assert.ok(worker.includes('"./full/' + path + '"'), name + " unavailable offline");
+    assert.ok(readFileSync(new URL("full/" + path, root)).length);
+  }
+});
+
+test("the web build only consumes gestures when launched by the glasses page", async () => {
+  globalThis.window = {frameElement: null};
+  try {
+    const ordinary = await import("./display.mjs?ordinary");
+    assert.equal(ordinary.has_display_host(), false);
+    const host = {wide: true, paused: false, moves: [2, 5],
+      started(list) { this.maps = list; }, status(report) { this.result = report; }};
+    window.frameElement = {gridvail: host};
+    const display = await import("./display.mjs?wearable");
+    assert.ok(display.has_display_host());
+    display.display_started('["map1"]');
+    assert.deepEqual(host.maps, ["map1"]);
+    assert.equal(display.display_wide(), true);
+    assert.equal(display.display_input(), 2);
+    display.display_status('{"position":[9,5]}');
+    assert.deepEqual(host.result.position, [9, 5]);
+    assert.equal(display.display_input(), 5);
+    assert.equal(display.display_input(), 0);
+    host.paused = true;
+    assert.equal(display.display_paused(), true);
+  } finally {
+    delete globalThis.window;
+  }
+});

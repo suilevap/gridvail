@@ -538,10 +538,18 @@ from those same parser arms; there is no JavaScript option list to update.
 
 ## Meta Ray-Ban Display
 
-The glasses build lives in `glasses/` under a deployed site. It runs Gridvail's
-Rust simulation and bundled maps on the glasses with a Canvas 2D renderer.
-No streaming PC, WebGL, camera, microphone or location access is needed.
-This requires **Meta Ray-Ban Display** with web apps, not audio-only glasses.
+Open `glasses/` on **Meta Ray-Ban Display** with web apps enabled. The game
+runs on the glasses using the same Bevy WebGL 2 build as the browser game.
+It plays the original title sequence, movement and combat animations, camera
+turns, lighting and map transitions. The glasses supply swipe controls, a
+compact status bar and a menu. The game waits between swipes and stops
+drawing continuously once the action settles.
+
+If the scene fails to start or loses its graphics context, **Basic view**
+starts the current map over using the same Rust simulation with Canvas 2D.
+This view keeps the map north-up and lacks the animated WebGL effects.
+Reopen the app to retry the full renderer. Both views require WebAssembly.
+Neither needs a streaming PC, camera, microphone or location access.
 
 ### Add the game
 
@@ -567,11 +575,11 @@ This requires **Meta Ray-Ban Display** with web apps, not audio-only glasses.
 ### Play
 
 - Swipe in a direction on the Neural Band or use directional touchpad input.
-  One swipe spends a turn. Attacks commit immediately and the game waits
-  between inputs. The map stays north-up through portals.
+  One swipe spends a turn. Attacks commit on swipe. Swipe in the direction
+  you see on screen, including after the camera turns at a portal.
 - The triangle beside `@` shows your facing. Step forward to lunge, sideways to
-  sweep, or back to retreat from an enemy ahead. Leave red `×` marks and outlined
-  cells before the next strike. Pick up keys (`♀`), walk into doors (`+`)
+  sweep, or back to retreat from an enemy ahead. Leave cells marked with a
+  red `×` before the next strike. Pick up keys (`♀`), walk into doors (`+`)
   and find the exit (`>`) to change dungeons. Purple `░` marks a portal.
   The board uses Gridvail’s Unscii-8 font, wall rules and per-cell lighting.
 - Select (index pinch) opens the menu. Choose **Wait one turn**, zoom,

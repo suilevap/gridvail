@@ -10,7 +10,7 @@ rust-version = "1.95"
 [workspace]
 members = ["crates/gridvail-path"]
 
-# The glasses use the same game with a Canvas renderer and no GPU backend.
+# Fallback for glasses that cannot run the regular WebGL renderer.
 [[example]]
 name = "glasses"
 path = "web/glasses.rs"
