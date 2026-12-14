@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="mrbd-web-app-capable" content="yes">
+  <meta name="description" content="Gridvail, a turn-based dungeon adventure. Swipe to step or attack. Select for the menu.">
+  <title>Gridvail</title>
+  <link rel="icon" href="./gate.svg">
+  <link rel="stylesheet" href="./display.css">
+</head>
+<body>
+  <main>
+    <section id="loading">
+      <img src="./gate.svg" alt="">
+      <h1>Gridvail</h1>
+      <p id="status" role="status">Entering the dungeon…</p>
+      <button id="retry" hidden>Try again</button>
+    </section>
+
+    <section id="play" hidden>
+      <header>
+        <span id="health"></span>
+        <h1 id="level"></h1>
+        <span id="keys">
+          <svg viewBox="0 0 11 11" aria-hidden="true"><path fill-rule="evenodd" d="M1 0h5v1h1v5H6v1H1V6H0V1h1zm1 2v3h3V2zM5 7V5h2v1h1v1h3v2H9v2H7V8H6V7z"/></svg>
+          <span id="count"></span>
+        </span>
+      </header>
+      <button id="board" aria-label="Dungeon. Swipe to move or attack. Select for menu.">
+        <canvas></canvas>
+      </button>
+      <footer><span id="event" role="status"></span><span>Select · Menu</span></footer>
+    </section>
+
+    <section id="panel" hidden>
+      <header><img src="./gate.svg" alt=""><h1 id="title"></h1><span id="battery"></span></header>
+      <div id="choices"></div>
+      <p id="hint" role="status"></p>
+    </section>
+  </main>
+  <script type="module" src="./app.js"></script>
+</body>
+</html>

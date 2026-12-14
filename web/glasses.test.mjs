@@ -1,0 +1,72 @@
+// Run with Node 22+ after web/build-glasses.sh, against the release WASM.
+import {test} from "node:test";
+import assert from "node:assert/strict";
+import {readFileSync} from "node:fs";
+import init, {Dungeon, maps} from "../dist/glasses/dungeon.js";
+import {roll} from "./glasses/wrist.js";
+
+await init({module_or_path: readFileSync(new URL("../dist/glasses/dungeon_bg.wasm", import.meta.url))});
+const frame = game => JSON.parse(game.frame());
+
+function walk(game, steps) {
+  const directions = {U: [0,-1], D: [0,1], L: [-1,0], R: [1,0], W: [0,0]};
+  for (const step of steps) game.step(...directions[step]);
+  return frame(game);
+}
+
+test("every offered map has a player and accepts input", () => {
+  for (const map of maps()) {
+    const game = new Dungeon(map);
+    const f = walk(game, "W");
+    assert.equal(f.map, map);
+    assert.ok(f.tiles.some(t => !t.x && !t.y && t.glyph === "@"));
+    game.free();
+  }
+});
+
+test("one gesture, one turn, with the key still visible under the facing marker", () => {
+  const game = new Dungeon("map1");
+  assert.throws(() => game.step(1, 1));
+  assert.deepEqual(walk(game, "L").position, [7, 5]);
+  assert.ok(walk(game, "LLLLUU").tiles.some(t => t.glyph === "♀" && t.y === -1));
+  assert.equal(walk(game, "U").keys, 1);
+  assert.equal(walk(game, "R".repeat(21) + "DDD").map, "map2");
+  assert.deepEqual(walk(game, "R").position, [12, 5]);
+  game.free();
+});
+
+test("walking into a locked door spends the key and opens the path", () => {
+  const game = new Dungeon("map1");
+  const f = walk(game, "LLLLLUUU" + "R".repeat(15) + "DD");
+  assert.equal(f.keys, 0);
+  assert.ok(f.tiles.some(t => t.glyph === "'" && t.x === 0 && t.y === 1));
+  assert.deepEqual(walk(game, "D").position, [18, 4]);
+  game.free();
+});
+
+test("portal movement and combat use the game simulation", () => {
+  const portal = new Dungeon("portals");
+  assert.deepEqual(walk(portal, "RRRRRRR").position, [39, 16]);
+  portal.free();
+  const game = new Dungeon("chasers");
+  assert.ok(walk(game, "WWWWWW").tiles.some(t => t.strike && !t.x && !t.y));
+  assert.ok(walk(game, "R").hit);
+  game.free();
+});
+
+test("defeat resolves the restart before accepting another move", () => {
+  const game = new Dungeon("chasers");
+  const f = walk(game, "WWWWWWWW");
+  assert.ok(f.defeated);
+  assert.equal(f.hp, f.max_hp);
+  assert.deepEqual(walk(game, "R").position, [4, 2]);
+  game.free();
+});
+
+test("wrist roll supports either quaternion order and rejects vertical forearms", () => {
+  const h = Math.SQRT1_2;
+  assert.equal(roll([1,0,0,0]), 0);
+  assert.equal(roll([h,0,h,0]), roll([0,h,0,h], "xyzw"));
+  assert.equal(roll([h,h,0,0]), null);
+  assert.equal(roll(null), null);
+});

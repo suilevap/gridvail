@@ -1,0 +1,9 @@
+{
+  "version": 1,
+  "name": "Gridvail",
+  "description": "Explore a dungeon one swipe at a time.",
+  "appearance": {
+    "theme_color": "#62F5DC",
+    "icon": { "src": "../gate.svg", "type": "monochrome" }
+  }
+}

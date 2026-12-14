@@ -10,31 +10,30 @@ rust-version = "1.95"
 [workspace]
 members = ["crates/gridvail-path"]
 
+# The glasses use the same game with a Canvas renderer and no GPU backend.
+[[example]]
+name = "glasses"
+path = "web/glasses.rs"
+crate-type = ["cdylib"]
+
+[[bin]]
+name = "pav_ecs_game_bevy_port"
+path = "src/main.rs"
+required-features = ["windowed"]
+
+[features]
+default = ["windowed"]
+windowed = [
+    "bevy/bevy_asset", "bevy/multi_threaded",
+    "bevy/bevy_winit", "bevy/webgl2", "bevy/mouse", "bevy/touch",
+    "bevy/bevy_render", "bevy/bevy_core_pipeline", "bevy/bevy_text",
+    "bevy/default_font", "bevy/bevy_ui", "bevy/bevy_ui_render",
+    "bevy/bevy_sprite_render", "dep:swash",
+]
+
 [dependencies]
-# Only the Bevy parts the game uses, so the web download stays small: no
-# audio, glTF, scenes, picking, gizmos, animation clips, gamepads or extra
-# image codecs. Desktop-only parts are added below.
 bevy = { version = "0.19.1", default-features = false, features = [
-    # App, windowing and input. Bevy's "default_app" minus its state machine
-    # and reflection auto-registration, which the game does not use.
-    "async_executor",
-    "bevy_asset",
-    "bevy_log",
-    "std",
-    "multi_threaded",
-    "bevy_winit",
-    "webgl2",
-    "keyboard",
-    "mouse",
-    "touch",
-    # Rendering: the text map (Text2d) and the HUD (UI).
-    "bevy_render",
-    "bevy_core_pipeline",
-    "bevy_text",
-    "default_font",
-    "bevy_ui",
-    "bevy_ui_render",
-    "bevy_sprite_render",
+    "async_executor", "std", "keyboard", "bevy_color", "bevy_log",
 ] }
 rand = "0.10"
 bitflags = "2"
@@ -45,7 +44,7 @@ serde_json = "1"
 ron = "0.12"
 # Rasterizes the cell font's glyphs for the wall shader; Bevy's text uses it
 # too, so it adds nothing to the download.
-swash = "0.2"
+swash = { version = "0.2", optional = true }
 gridvail-path = { path = "crates/gridvail-path" }
 # Enemy behavior trees. Unpublished; tracks the FlatBT repository.
 flatbt-bevy = { git = "https://github.com/suilevap/flatbt", branch = "main" }
@@ -72,6 +71,7 @@ bevy = { version = "0.19.1", default-features = false, features = [
 
 # The browser build: rand's OS entropy comes from the JS crypto API there.
 [target.'cfg(target_arch = "wasm32")'.dependencies]
+bevy = { version = "0.19.1", default-features = false, features = ["web"] }
 wasm-bindgen = "0.2"
 # Optimized browser builds compile debug and trace logging out entirely;
 # warnings and errors still reach the console.
