@@ -10,7 +10,7 @@ rust-version = "1.95"
 [workspace]
 members = ["crates/gridvail-path"]
 
-# Fallback for glasses that cannot run the regular WebGL renderer.
+# Animated glasses build without the windowing and GPU backends.
 [[example]]
 name = "glasses"
 path = "web/glasses.rs"

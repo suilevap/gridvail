@@ -1,3 +1,4 @@
+import {animate} from "./animated.js";
 import {draw} from "./draw.js";
 import {hasBand, watchWrist} from "./wrist.js";
 
@@ -13,7 +14,8 @@ const names = {
 };
 const label = map => names[map] || map[0].toUpperCase() + map.slice(1);
 
-let engine, maps, game, frame, screen, stopWrist, speech, scene, nextMap;
+let engine, maps, game, frame, screen, stopWrist, speech, scene, nextMap, firstSwipe;
+const renderer = new URLSearchParams(location.search).get("renderer");
 const swipes = [null, directions.ArrowUp, directions.ArrowRight, directions.ArrowDown,
   directions.ArrowLeft, [0, 0]];
 let wide = false, twisted = false, wrist = false, voice = false;
@@ -61,7 +63,10 @@ function redraw() {
 
 function render() {
   $("play").classList.toggle("intro", !frame.position);
-  if (!frame.position) return redraw();
+  if (!frame.position) {
+    $("event").textContent = renderer === "webgl" ? "Entering…" : "Swipe to start";
+    return redraw();
+  }
   $("level").textContent = label(frame.map);
   $("health").textContent = `HP ${frame.hp}/${frame.max_hp}`;
   $("health").ariaLabel = frame.hp + " health";
@@ -86,8 +91,7 @@ function fail(error) {
 }
 $("retry").onclick = () => location.reload();
 
-// Let the game finish loading before the worker revalidates its files.
-// Devices without WebGL only download the smaller offline package.
+// Only cache the large WebGL build if it was explicitly requested.
 function cacheGame(worker) {
   Promise.resolve().then(() => navigator.serviceWorker?.register(worker)).catch(() => {});
 }
@@ -96,13 +100,20 @@ function setMaps(list) {
   maps = list.sort((a, b) => Number(b.startsWith("map")) - Number(a.startsWith("map")));
 }
 
+async function loadEngine() {
+  if (engine) return;
+  const [gameModule] = await Promise.all([
+    import("./dungeon.js").then(async module => { await module.default(); return module; }),
+    document.fonts.load("16px Unscii"),
+  ]);
+  engine = gameModule;
+  setMaps(engine.maps());
+  cacheGame("./sw.js");
+}
+
 async function fallback(map) {
-  if (!engine) {
-    engine = await import("./dungeon.js");
-    await Promise.all([engine.default(), document.fonts.load("32px Unscii")]);
-    setMaps(engine.maps());
-    cacheGame("./sw.js?basic");
-  }
+  await loadEngine();
+  firstSwipe = null;
   game?.free();
   game = new engine.Dungeon(maps.includes(map) ? map : "map1");
   frame = JSON.parse(game.frame());
@@ -119,29 +130,36 @@ function loading() {
   $("loading").hidden = false;
 }
 
-function start(map) {
+async function start(map, intro = false) {
   scene?.remove();
+  scene = null;
   loading();
-  if (engine) return fallback(map).catch(fail);
-  canvas.hidden = true;
+  if (game || renderer === "basic") return fallback(map).catch(fail);
+  const webgl = renderer === "webgl";
+  if (!webgl) {
+    try {
+      await loadEngine();
+    } catch (error) { return fail(error); }
+    if (!maps.includes(map)) map = "map1";
+  }
+  canvas.hidden = webgl;
   frame = {map};
   message = "Swipe to move";
-  const view = document.createElement("iframe");
-  scene = view;
-  view.inert = true;
-  view.tabIndex = -1;
-  view.title = "Gridvail";
-  view.gridvail = {
+  const host = {
     wide, paused: document.hidden, moves: [],
     started(list) {
-      if (scene !== view) return;
-      setMaps(list);
+      if (scene?.gridvail !== host) return;
+      if (list) setMaps(list);
       this.paused = document.hidden;
       show("play");
-      cacheGame("./sw.js");
+      if (webgl) cacheGame("./sw.js?webgl");
+      if (firstSwipe) {
+        move(...firstSwipe);
+        firstSwipe = null;
+      }
     },
     status(result) {
-      if (scene !== view) return;
+      if (scene?.gridvail !== host) return;
       const before = frame;
       frame = result;
       if (before.position) feedback(before, ...swipes[this.step]);
@@ -151,17 +169,31 @@ function start(map) {
       }
     },
     failed(error) {
-      if (scene !== view) return;
+      if (scene?.gridvail !== host) return;
       console.warn("Gridvail scene unavailable, switching to basic view", error);
+      scene.remove();
       scene = null;
-      view.remove();
       if (screen !== "play" && screen !== "loading") resume();
       loading();
       fallback(frame.map).catch(fail);
     },
   };
+  if (!webgl) {
+    scene = {gridvail: host, remove() {}};
+    try {
+      scene.remove = animate(canvas, engine.Scene, map, intro && !firstSwipe, host, swipes);
+      host.started();
+    } catch (error) { host.failed(error); }
+    return;
+  }
+  const view = document.createElement("iframe");
+  scene = view;
+  view.gridvail = host;
+  view.inert = true;
+  view.tabIndex = -1;
+  view.title = "Gridvail";
   view.onload = () => {
-    if (!view.gridvail.connected) view.gridvail.failed("Missing game frame");
+    if (!host.connected) host.failed("Missing game frame");
   };
   view.src = "./scene.html?map=" + encodeURIComponent(map);
   $("board").append(view);
@@ -172,7 +204,7 @@ function move(dx, dy) {
   if (host) {
     // Buffer short bursts during an animation. Opening a menu clears any
     // queued swipes so resuming won't walk into danger.
-    if (host.moves.length < 4) {
+    if (host.moves.length < 2) {
       host.moves.push(swipes.findIndex(v => v && v[0] === dx && v[1] === dy));
       host.wake();
     }
@@ -335,6 +367,15 @@ function show(name) {
 $("panel").onkeydown = event => {
   if (event.key === "Enter" && event.repeat) event.preventDefault();
 };
+// Keep the first directional gesture even during a cold download.
+window.addEventListener("keydown", event => {
+  if (screen !== "loading" || event.repeat || document.hidden) return;
+  const key = event.key || event.code;
+  if (Object.hasOwn(directions, key)) {
+    firstSwipe = directions[key];
+    event.preventDefault();
+  }
+});
 $("board").onclick = () => openPanel("menu");
 $("board").onkeydown = event => {
   const key = event.key || event.code;
@@ -376,7 +417,7 @@ window.onpopstate = event => {
     start(map);
   } else show(event.state?.name ?? "play");
 };
-window.onresize = redraw;
+window.onresize = () => { redraw(); scene?.gridvail.wake?.(); };
 document.onvisibilitychange = () => {
   syncWrist();
   if (document.hidden) speech?.cancel();
@@ -386,7 +427,7 @@ window.onpagehide = () => stopWrist?.();
 
 async function boot() {
   history.replaceState({name: "play"}, "");
-  start(checkpoint);
+  start(checkpoint, true);
   try {
     if ("SpeechSynthesisUtterance" in window) speech = window.speechSynthesis;
   } catch { /* Silent mode. */ }

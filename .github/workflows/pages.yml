@@ -101,7 +101,7 @@ jobs:
           ./binaryen-version_123/bin/wasm-opt -Oz --all-features -o dist/gridvail_bg.wasm dist/gridvail_bg.wasm
       - name: Build and test Meta Ray-Ban Display version
         run: |
-          web/build-glasses.sh --use-web-build
+          PATH="$PWD/binaryen-version_123/bin:$PATH" web/build-glasses.sh --use-web-build
           node --test web/glasses.test.mjs
       - name: Assemble site
         env:

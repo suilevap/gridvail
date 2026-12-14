@@ -16,6 +16,10 @@ fi
 cargo build --locked --profile web --target "$target" --no-default-features --example glasses
 wasm-bindgen --no-typescript --target web --out-dir "$out" --out-name dungeon \
   "target/$target/web/examples/glasses.wasm"
+# Use the same Binaryen pass as the standard Pages build when available.
+if command -v wasm-opt >/dev/null; then
+  wasm-opt -Oz --all-features -o "$out/dungeon_bg.wasm" "$out/dungeon_bg.wasm"
+fi
 cp -R web/glasses/. "$out/"
 cp assets/fonts/{unscii-8.ttf,LICENSE_UNSCII} "$out/"
 # wasm-bindgen names its JS snippet directories using the crate hash.

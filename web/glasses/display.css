@@ -79,5 +79,5 @@ footer span:last-child { white-space: nowrap; color: #c6dfef; }
   #level { font-size: .8em; }
 }
 /* Keep the scene at its actual size while loading and in the menu. */
-#play[inert], #play.intro header, #play.intro footer { visibility: hidden; }
+#play[inert], #play.intro header { visibility: hidden; }
 #board iframe { border: 0; pointer-events: none; }

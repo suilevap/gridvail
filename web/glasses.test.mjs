@@ -2,7 +2,7 @@
 import {test} from "node:test";
 import assert from "node:assert/strict";
 import {readFileSync} from "node:fs";
-import init, {Dungeon, maps} from "../dist/glasses/dungeon.js";
+import init, {Dungeon, Scene, maps} from "../dist/glasses/dungeon.js";
 import {roll} from "./glasses/wrist.js";
 
 await init({module_or_path: readFileSync(new URL("../dist/glasses/dungeon_bg.wasm", import.meta.url))});
@@ -125,4 +125,94 @@ test("the web build only consumes gestures when launched by the glasses page", a
   } finally {
     delete globalThis.window;
   }
+});
+
+// Exercise the actual animated glasses WASM, including its packed Canvas output.
+function settleScene(scene, wide = false) {
+  for (let frames = 0; frames < 180; frames++) {
+    if (scene.advance(33, wide) & 1) return JSON.parse(scene.status());
+  }
+  assert.fail("Animated scene did not settle");
+}
+
+function playScene(scene, path) {
+  const moves = {L: [-1,0], R: [1,0], U: [0,-1], D: [0,1], W: [0,0]};
+  let status;
+  for (const step of path) {
+    assert.equal(scene.input(...moves[step]), true);
+    status = settleScene(scene);
+  }
+  return status;
+}
+
+test("animated view shows the title, real motion, zoom and cached lighting", () => {
+  const scene = new Scene("map1", false, true);
+  assert.equal(scene.advance(33, false) & 1, 0);
+  const title = scene.sprites();
+  assert.equal(title[0], .5);
+  assert.ok(title.length > 100);
+  assert.deepEqual(settleScene(scene).position, [8, 5]);
+  scene.advance(33, false);
+  const start = scene.sprites();
+  assert.equal(start[0], 2);
+  const pixels = scene.glow();
+  assert.equal(pixels.length, 4 * start[5] * start[6]);
+  assert.ok(pixels.some((v, i) => i % 4 !== 3 && v > 0));
+  scene.sprites();
+  assert.equal(scene.glow(), undefined, "unchanged glow should stay cached");
+  assert.equal(scene.input(-1, 0), true);
+  assert.equal(scene.advance(33, false) & 2, 2);
+  assert.equal(scene.input(-1, 0), false, "do not overwrite an active turn");
+  const moving = scene.sprites();
+  assert.equal((moving.length - 7) % 5, 0);
+  assert.ok(moving.some((v, i) => i >= 7 && (i - 7) % 5 === 0 && !Number.isInteger(v)));
+  assert.deepEqual(settleScene(scene).position, [7, 5]);
+  for (let i = 0; i < 20; i++) scene.advance(33, true);
+  assert.equal(scene.sprites()[0], 1);
+  assert.deepEqual(JSON.parse(scene.status()).position, [7, 5]);
+  scene.free();
+});
+
+test("fast launch and the animated view support every playable map, portals and exits", () => {
+  for (const map of maps()) {
+    const scene = new Scene(map, false, false);
+    const initial = settleScene(scene);
+    assert.equal(initial.map, map);
+    assert.ok(scene.sprites().length > 7);
+    assert.equal(scene.input(1, 1), false);
+    if (map === "map1") {
+      assert.equal(playScene(scene, "LLLLLUUU").keys, 1);
+      assert.equal(playScene(scene, "R".repeat(21) + "DDD").map, "map2");
+      assert.deepEqual(playScene(scene, "R").position, [12, 5]);
+    } else if (map === "portals") {
+      assert.deepEqual(playScene(scene, "RRRRRRR").position, [39, 16]);
+    } else playScene(scene, "W");
+    scene.free();
+  }
+});
+
+test("Canvas scene carries attack particles, damage, restart and the following move", () => {
+  const scene = new Scene("chasers", false, false);
+  settleScene(scene);
+  assert.ok(playScene(scene, "WWWWWW").danger);
+  assert.equal(scene.input(1, 0), true);
+  let stroke = false, hit = false;
+  for (let i = 0; i < 80; i++) {
+    const ready = scene.advance(33, false) & 1;
+    const data = scene.sprites();
+    for (let j = 9; j < data.length; j += 5) {
+      stroke ||= "|/-\\*".includes(String.fromCodePoint(data[j]));
+    }
+    if (ready) {
+      hit = JSON.parse(scene.status()).hit;
+      break;
+    }
+  }
+  assert.ok(stroke && hit);
+  scene.free();
+  const loss = new Scene("chasers", false, false);
+  settleScene(loss);
+  assert.ok(playScene(loss, "WWWWWWWW").defeated);
+  assert.deepEqual(playScene(loss, "R").position, [4, 2]);
+  loss.free();
 });

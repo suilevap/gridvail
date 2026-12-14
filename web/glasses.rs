@@ -1,5 +1,5 @@
 //! A turn-driven WebAssembly host. The game owns simulation and visibility.
-//! The page only gets the small square of composed cells around the player.
+//! The page draws the animated scene or requests a settled turn in basic mode.
 #![cfg(target_family = "wasm")]
 
 use std::time::Duration;
@@ -16,6 +16,8 @@ use pav_ecs_game_bevy_port::{
 };
 use serde::Serialize;
 use wasm_bindgen::prelude::*;
+
+mod animated;
 
 const SIDE: i32 = 19;
 
@@ -58,33 +60,9 @@ fn hide_marker(
 impl Dungeon {
     #[wasm_bindgen(constructor)]
     pub fn new(map: &str) -> Result<Dungeon, JsError> {
-        let text = bundled_map(map).ok_or_else(|| JsError::new("Unknown map"))?;
-        let mut timer = TokenTimer::default();
-        timer.0.pause();
-        let mut app = App::new();
-        app.add_plugins(MinimalPlugins)
-            .init_resource::<ButtonInput<KeyCode>>()
-            .insert_resource(MapText(text))
-            .insert_resource(FrameSize(IVec2::splat(SIDE)))
-            .insert_resource(Services::inline())
-            .insert_resource(timer)
-            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
-                100,
-            )))
-            .add_plugins(GamePlugin)
-            .add_systems(Startup, hide_marker.after(StartupPhase::Content));
-        app.update();
-        let world = app.world_mut();
-        let player = world
-            .query_filtered::<Entity, With<Player>>()
-            .single(world)
-            .map_err(|_| JsError::new("Map needs a player"))?;
-        let mut game = Self {
-            app,
-            player,
-            hit: false,
-            defeated: false,
-        };
+        let mut game = Self::build(map, |app| {
+            app.add_systems(Startup, hide_marker.after(StartupPhase::Content));
+        })?;
         game.settle()?;
         Ok(game)
     }
@@ -95,19 +73,7 @@ impl Dungeon {
         if dx.unsigned_abs().saturating_add(dy.unsigned_abs()) > 1 {
             return Err(JsError::new("Invalid direction"));
         }
-        *self
-            .app
-            .world_mut()
-            .get_mut::<MoveCommand>(self.player)
-            .unwrap() = MoveCommand {
-            target: IVec2::new(dx, dy),
-            relative: true,
-            active: true,
-            repeat: false,
-            at_once: true,
-        };
-        self.hit = false;
-        self.defeated = false;
+        self.command(IVec2::new(dx, dy));
         self.app.update();
         self.settle()
     }
@@ -146,33 +112,83 @@ impl Dungeon {
 }
 
 impl Dungeon {
+    fn build(map: &str, configure: impl FnOnce(&mut App)) -> Result<Self, JsError> {
+        let text = bundled_map(map).ok_or_else(|| JsError::new("Unknown map"))?;
+        let mut timer = TokenTimer::default();
+        timer.0.pause();
+        let mut app = App::new();
+        app.add_plugins(MinimalPlugins)
+            .init_resource::<ButtonInput<KeyCode>>()
+            .insert_resource(MapText(text))
+            .insert_resource(FrameSize(IVec2::splat(SIDE)))
+            .insert_resource(Services::inline())
+            .insert_resource(timer)
+            .insert_resource(TimeUpdateStrategy::ManualDuration(Duration::from_millis(
+                100,
+            )))
+            .add_plugins(GamePlugin);
+        configure(&mut app);
+        app.update();
+        let world = app.world_mut();
+        let player = world
+            .query_filtered::<Entity, With<Player>>()
+            .single(world)
+            .map_err(|_| JsError::new("Map needs a player"))?;
+        let game = Self {
+            app,
+            player,
+            hit: false,
+            defeated: false,
+        };
+        Ok(game)
+    }
+
+    fn command(&mut self, target: IVec2) {
+        *self
+            .app
+            .world_mut()
+            .get_mut::<MoveCommand>(self.player)
+            .unwrap() = MoveCommand {
+            target,
+            relative: true,
+            active: true,
+            repeat: false,
+            at_once: true,
+        };
+        self.hit = false;
+        self.defeated = false;
+    }
+
+    fn ready(&mut self) -> bool {
+        let world = self.app.world_mut();
+        self.hit |= world
+            .resource::<Messages<Hit>>()
+            .iter_current_update_messages()
+            .any(|hit| hit.source == self.player);
+        self.defeated |= world
+            .resource::<Messages<Died>>()
+            .iter_current_update_messages()
+            .any(|died| died.0 == self.player);
+        // An exit or defeat queues a load for the *next* PreUpdate.
+        world
+            .resource::<Messages<LoadMap>>()
+            .iter_current_update_messages()
+            .next()
+            .is_none()
+            && !world.resource::<TurnState>().simulation
+            && !world.contains_resource::<Cutscene>()
+            && world.get::<Tokens>(self.player).unwrap().count > 0
+            && world
+                .query_filtered::<&Tokens, With<Enemy>>()
+                .iter(world)
+                .all(|t| t.count == 0)
+    }
+
     // Resolve multi-pass movement, AI decisions, debts and map transitions.
     // Never run a frame pump between inputs, or spin forever on a bad map.
     fn settle(&mut self) -> Result<(), JsError> {
         for _ in 0..64 {
-            let world = self.app.world_mut();
-            self.hit |= world
-                .resource::<Messages<Hit>>()
-                .iter_current_update_messages()
-                .any(|hit| hit.source == self.player);
-            self.defeated |= world
-                .resource::<Messages<Died>>()
-                .iter_current_update_messages()
-                .any(|died| died.0 == self.player);
-            // An exit or defeat queues a load for the *next* PreUpdate.
-            if world
-                .resource::<Messages<LoadMap>>()
-                .iter_current_update_messages()
-                .next()
-                .is_none()
-                && !world.resource::<TurnState>().simulation
-                && !world.contains_resource::<Cutscene>()
-                && world.get::<Tokens>(self.player).unwrap().count > 0
-                && world
-                    .query_filtered::<&Tokens, With<Enemy>>()
-                    .iter(world)
-                    .all(|t| t.count == 0)
-            {
+            if self.ready() {
                 return Ok(());
             }
             self.app.update();

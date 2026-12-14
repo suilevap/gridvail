@@ -538,18 +538,22 @@ from those same parser arms; there is no JavaScript option list to update.
 
 ## Meta Ray-Ban Display
 
-Open `glasses/` on **Meta Ray-Ban Display** with web apps enabled. The game
-runs on the glasses using the same Bevy WebGL 2 build as the browser game.
-It plays the original title sequence, movement and combat animations, camera
-turns, lighting and map transitions. The glasses supply swipe controls, a
-compact status bar and a menu. The game waits between swipes and stops
-drawing continuously once the action settles.
+Open `glasses/` on **Meta Ray-Ban Display** with web apps enabled.
+The default glasses build runs Gridvail’s Rust simulation, animations,
+particles and camera in WebAssembly. Canvas 2D draws the game’s glyphs and
+the same bloom and haze used by the web game. It caches the glyphs, updates
+the light texture only when needed and stops drawing when the action settles.
+It requires no WebGL, streaming PC, camera, microphone or location access.
 
-If the scene fails to start or loses its graphics context, **Basic view**
-starts the current map over using the same Rust simulation with Canvas 2D.
-This view keeps the map north-up and lacks the animated WebGL effects.
-Reopen the app to retry the full renderer. Both views require WebAssembly.
-Neither needs a streaming PC, camera, microphone or location access.
+**Swipe during the title to play immediately.** The swipe also makes your
+first move. Let the title play to see the original transition. Switching maps
+from the menu goes straight to the new map.
+
+For comparison, open `glasses/?renderer=webgl` to use the larger regular
+browser renderer with the glasses controls. Only this option downloads and
+caches the WebGL game. If a renderer fails, **Basic view** restarts the
+current map with simpler graphics, north up and immediate turns. You can
+also select it with `glasses/?renderer=basic`.
 
 ### Add the game
 
@@ -570,7 +574,9 @@ Neither needs a streaming PC, camera, microphone or location access.
    Developer builds may be marked unverified.
 4. Pin Gridvail from the glasses app grid. Launch online the first time.
    With service worker support, the app can reopen offline once caching
-   finishes, subject to the device keeping the cache.
+   finishes, subject to the device keeping the cache. If an existing install
+   still shows the previous version, open it online, then fully close and
+   reopen it to activate the new cache.
 
 ### Play
 
@@ -598,6 +604,7 @@ Neither needs a streaming PC, camera, microphone or location access.
 To build just this version with the web toolchain above, run
 `web/build-glasses.sh` from the repository root on Linux, then
 `node --test web/glasses.test.mjs`. Serve `dist/` and open `/glasses/`.
+The script uses `wasm-opt` when available on PATH, as in the Pages workflow.
 Include the hidden `.well-known/` directory when deploying the app icon.
 
 ## Agent runtime API
