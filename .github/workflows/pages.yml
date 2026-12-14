@@ -99,6 +99,10 @@ jobs:
         run: |
           curl -sSL https://github.com/WebAssembly/binaryen/releases/download/version_123/binaryen-version_123-x86_64-linux.tar.gz | tar xz
           ./binaryen-version_123/bin/wasm-opt -Oz --all-features -o dist/gridvail_bg.wasm dist/gridvail_bg.wasm
+      - name: Build and test Meta Ray-Ban Display version
+        run: |
+          web/build-glasses.sh
+          node --test web/glasses.test.mjs
       - name: Assemble site
         env:
           PR_NUMBER: ${{ needs.target.outputs.pr }}
@@ -116,6 +120,8 @@ jobs:
         with:
           name: site
           path: dist
+          # The glasses app manifest lives under glasses/.well-known/.
+          include-hidden-files: true
           retention-days: 3
 
   publish:
@@ -154,6 +160,7 @@ jobs:
             const url = `https://${owner}.github.io/${repo}/pr/${pr}/`;
             await comment({ github, context }, pr,
               `**Web preview:** ${url}\n\n` +
+              `**Meta Ray-Ban Display:** ${url}glasses/\n\n` +
               `Built from the branch at ${process.env.BUILD_SHA.slice(0, 7)} (not merged ` +
               `with main); updated on every push and removed when this pull request ` +
               `closes. GitHub Pages can take a minute after this comment to serve it.`);
