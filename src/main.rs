@@ -41,6 +41,9 @@ extern "C" {
     fn startup_arguments(schema: &str) -> String;
 }
 
+#[cfg(target_family = "wasm")]
+mod display;
+
 const CAPTURE_STEP_FRAMES: u32 = 8;
 /// Frames recorded after the walk, so the last move can settle on camera.
 const RECORD_TAIL_FRAMES: u32 = 60;
@@ -191,6 +194,8 @@ fn main() -> AppExit {
         )
         .add_systems(Update, record_frame);
     }
+    #[cfg(target_family = "wasm")]
+    display::install_if_present(&mut app);
     app.run()
 }
 

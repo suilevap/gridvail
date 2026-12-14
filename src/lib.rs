@@ -12,6 +12,7 @@ pub mod combat;
 pub mod content;
 pub mod cues;
 pub mod damage;
+#[cfg(feature = "windowed")]
 pub mod debug_ui;
 pub mod effects;
 pub mod foundation;
@@ -21,10 +22,12 @@ pub mod locomotion;
 pub mod model;
 pub mod navigation;
 pub mod presentation;
+#[cfg(feature = "windowed")]
 pub mod rendering;
 pub mod schedule;
 pub mod service;
 pub mod simulation;
+#[cfg(feature = "windowed")]
 pub mod touch;
 pub mod transition;
 pub mod vision;

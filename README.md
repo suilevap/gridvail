@@ -536,6 +536,77 @@ use `value` for an option with a value, `flag` for a boolean, or `native` for
 an operation unavailable in the browser. The macro generates the browser schema
 from those same parser arms; there is no JavaScript option list to update.
 
+## Meta Ray-Ban Display
+
+Open `glasses/` on **Meta Ray-Ban Display** with web apps enabled.
+The default glasses build runs Gridvail’s Rust simulation, animations,
+particles and camera in WebAssembly. Canvas 2D draws the game’s glyphs and
+the same bloom and haze used by the web game. It caches the glyphs, updates
+the light texture only when needed and stops drawing when the action settles.
+It requires no WebGL, streaming PC, camera, microphone or location access.
+
+**Swipe during the title to play immediately.** The swipe also makes your
+first move. Let the title play to see the original transition. Switching maps
+from the menu goes straight to the new map.
+
+For comparison, open `glasses/?renderer=webgl` to use the larger regular
+browser renderer with the glasses controls. Only this option downloads and
+caches the WebGL game. If a renderer fails, **Basic view** restarts the
+current map with simpler graphics, north up and immediate turns. You can
+also select it with `glasses/?renderer=basic`.
+
+### Add the game
+
+1. Update the glasses and Meta AI app. For developer testing, follow
+   [Meta's setup and verification steps](https://wearables.developer.meta.com/docs/develop/webapps/setup/)
+   for a verified developer and connected test account. To enable Developer
+   Mode in Meta AI, tap **Settings → App Info → App version** five times and
+   choose **Enable**.
+2. In Meta AI, open **App Settings → Apps → Web Apps → Connect Web App**.
+   Paste the public HTTPS address including the trailing slash and tap
+   **Save**. For a PR preview, append `glasses/` to the preview link. After
+   deployment to main the address is `https://suilevap.github.io/gridvail/glasses/`.
+   Previews expire when their PR closes.
+3. Alternatively, use **View on Glasses QR** in the
+   [Meta Ray-Ban Display Simulator](https://wearables.developer.meta.com/docs/develop/webapps/test/)
+   on the hosted glasses page. Look at the install QR with the glasses and
+   confirm Gridvail. A QR of the plain HTTPS URL won't install it.
+   Developer builds may be marked unverified.
+4. Pin Gridvail from the glasses app grid. Launch online the first time.
+   With service worker support, the app can reopen offline once caching
+   finishes, subject to the device keeping the cache. If an existing install
+   still shows the previous version, open it online, then fully close and
+   reopen it to activate the new cache.
+
+### Play
+
+- Swipe in a direction on the Neural Band or use directional touchpad input.
+  One swipe spends a turn. Attacks commit on swipe. Swipe in the direction
+  you see on screen, including after the camera turns at a portal.
+- The triangle beside `@` shows your facing. Step forward to lunge, sideways to
+  sweep, or back to retreat from an enemy ahead. Leave cells marked with a
+  red `×` before the next strike. Pick up keys (`♀`), walk into doors (`+`)
+  and find the exit (`>`) to change dungeons. Purple `░` marks a portal.
+  The board uses Gridvail’s Unscii-8 font, wall rules and per-cell lighting.
+- Select (index pinch) opens the menu. Choose **Wait one turn**, zoom,
+  or **Maps** to start a fresh map. Back closes one menu at a time. Reload
+  restarts the last map from its beginning when storage is available.
+- **Glasses** offers spoken alerts and optional Neural Band wrist zoom.
+  After resuming, hold your forearm level and still for two seconds, then
+  roll it about 45° to switch views. Return to neutral to switch back.
+  The optional sensor runs only in visible gameplay, with permission, and
+  re-centres on resume. The zoom button works without sensors.
+- Desktop testing uses arrows and Enter on the board, Tab and Enter in
+  menus (or run Chromium with `--enable-spatial-navigation`), and browser
+  Back. Test at 600 × 600 and check contrast, gestures and optional features
+  on the glasses in a stationary setting.
+
+To build just this version with the web toolchain above, run
+`web/build-glasses.sh` from the repository root on Linux, then
+`node --test web/glasses.test.mjs`. Serve `dist/` and open `/glasses/`.
+The script uses `wasm-opt` when available on PATH, as in the Pages workflow.
+Include the hidden `.well-known/` directory when deploying the app icon.
+
 ## Agent runtime API
 
 Start the game with Bevy Remote enabled on its loopback-only default address:

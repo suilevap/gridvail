@@ -31,6 +31,10 @@ pub(super) const CELL_FONT_BYTES: &[u8] = include_bytes!("../../assets/fonts/uns
 /// Unscii-8 is an 8 px pixel font, drawn at twice its size.
 const CELL_FONT_SIZE: f32 = 16.0;
 
+/// A host that supplies its own HUD can omit the keyboard hints and stats.
+#[derive(Resource)]
+pub struct ExternalHud;
+
 #[derive(Component)]
 struct HudText;
 
@@ -147,7 +151,7 @@ impl Plugin for TextRendererPlugin {
                     place_object_sprites,
                     spawn_effect_sprites.run_if(effect_sprites_missing),
                     place_effect_sprites,
-                    update_hud,
+                    update_hud.run_if(not(resource_exists::<ExternalHud>)),
                     super::settings::draw_settings,
                     super::settings::draw_compass,
                 )
