@@ -36,13 +36,14 @@ impl LightLut {
     }
 }
 
-/// Light with no kind: grey, white at its brightest.
+/// Plain light: cool charcoal at the edge of sight, warm ivory at the
+/// player's lantern (32 plus the one level of ambient light).
 pub const PLAIN: LightLut = LightLut::bake(&[
     (0, Rgb::BLACK),
-    (1, Rgb::new(40, 40, 44)),
-    (24, Rgb::new(100, 100, 104)),
-    (96, Rgb::new(150, 150, 155)),
-    (200, Rgb::new(210, 210, 210)),
+    (1, Rgb::new(40, 39, 44)),
+    (12, Rgb::new(107, 91, 90)),
+    (24, Rgb::new(179, 146, 123)),
+    (33, Rgb::new(218, 188, 163)),
     (255, Rgb::new(255, 255, 255)),
 ]);
 /// Fire: embers through amber and yellow to white.

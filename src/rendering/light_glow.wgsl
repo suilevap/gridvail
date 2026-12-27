@@ -21,5 +21,17 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let map = to_map(in.world_position.xy, camera, offset.xy, offset.z);
     let uv = frame_uv(map, frame.xy, frame.zw);
     let air = textureSampleLevel(glow, glow_sampler, uv, 0.0).rgb;
-    return vec4<f32>(select(vec3<f32>(0.0), air, on_texture(uv)), 1.0);
+    // A sparse field of dots and crosses at grid intersections. Keep it
+    // anchored to the map so it tracks both camera turns and movement.
+    let joint = abs(fract(map) - 0.5) * offset.z * camera.w;
+    let near = min(joint.x, joint.y);
+    let far = max(joint.x, joint.y);
+    let major = all(fract(floor(map) * 0.25) == vec2<f32>(0.0));
+    let radius = select(1.0, 4.0, major);
+    let mark = (1.0 - smoothstep(0.4, 1.1, near)) * (1.0 - smoothstep(radius - 0.5, radius, far));
+    let ink = vec3<f32>(0.014, 0.008, 0.009) * mark * select(0.45, 1.0, major) * min(camera.w, 1.0);
+
+    // Cut a fine seam into the lantern haze along each cell edge.
+    let tile = 0.76 + 0.24 * smoothstep(0.0, 1.4, near);
+    return vec4<f32>(ink + select(vec3<f32>(0.0), air * tile, on_texture(uv)), 1.0);
 }

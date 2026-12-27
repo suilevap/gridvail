@@ -111,6 +111,7 @@ jobs:
           sed -e "s/__BUILD_SHA__/$label/" \
               -e "s/__BUILD_TIME__/$(date -u '+%Y-%m-%d %H:%M UTC')/" \
               web/index.html > dist/index.html
+          cp -r web/title dist/
           mkdir -p dist/assets && cp -r assets/shaders dist/assets/
       - uses: actions/upload-artifact@v4
         with:

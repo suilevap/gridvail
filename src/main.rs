@@ -39,11 +39,21 @@ use pav_ecs_game_bevy_port::touch::TouchControlPlugin;
 #[wasm_bindgen::prelude::wasm_bindgen(module = "/web/options.mjs")]
 extern "C" {
     fn startup_arguments(schema: &str) -> String;
+    fn canvas_size() -> Vec<u32>;
 }
 
 const CAPTURE_STEP_FRAMES: u32 = 8;
 /// Frames recorded after the walk, so the last move can settle on camera.
 const RECORD_TAIL_FRAMES: u32 = 60;
+
+/// Size the starting glyphs to the window, leaving the full-map view
+/// alone. The intro saves this zoom and restores it after showing the title.
+fn frame_dungeon(window: Single<&Window>, mut operator: ResMut<CameraOperator>) {
+    let short_side = window.size().min_element();
+    // Aim for 20 cells across, keeping the 16px glyphs on a 4px step.
+    operator.zoom_to(((short_side / 80.0).round() * 0.25).clamp(1.0, 2.0));
+    operator.snap();
+}
 
 fn main() -> AppExit {
     let options = Options::parse();
@@ -55,11 +65,18 @@ fn main() -> AppExit {
         walk.chars().all(|c| "UDLRQEZXO[].".contains(c)),
         "walk steps must be U, D, L, R, Q, E, Z, X, O (Esc), [ or ] (maps), or . (no key)"
     );
+    // On the web, the first resize event arrives after the intro has
+    // saved its zoom. Start at the canvas's actual CSS size.
+    #[cfg(target_family = "wasm")]
+    let size = canvas_size();
     let plugins = DefaultPlugins
         .set(WindowPlugin {
             primary_window: Some(Window {
-                title: "PavEcsGame Lite Bevy Port".into(),
+                title: "Gridvail".into(),
+                #[cfg(not(target_family = "wasm"))]
                 resolution: (1100_u32, 700_u32).into(),
+                #[cfg(target_family = "wasm")]
+                resolution: (size[0], size[1]).into(),
                 // The web build draws into the page's canvas and fills it.
                 #[cfg(target_family = "wasm")]
                 canvas: Some("#bevy".into()),
@@ -87,7 +104,7 @@ fn main() -> AppExit {
     if let Some(seconds) = options.turn {
         app.insert_resource(TokenTimer(Timer::from_seconds(seconds, TimerMode::Once)));
     }
-    app.insert_resource(ClearColor(Color::BLACK))
+    app.insert_resource(ClearColor(Color::srgb_u8(9, 8, 11)))
         .insert_resource(options.motion)
         .insert_resource(options.compass)
         .insert_resource(options.walls)
@@ -112,6 +129,9 @@ fn main() -> AppExit {
         // The page refuses native-only options before the game starts.
         #[cfg(target_family = "wasm")]
         unreachable!("the web build has no 3D renderer");
+    }
+    if renderer == Renderer::Text && !options.reveal {
+        app.add_systems(Startup, frame_dungeon);
     }
     app.add_plugins(DebugPerformancePlugin);
     app.world_mut().resource_mut::<CameraOperator>().portal_turn = options.portal_turn;

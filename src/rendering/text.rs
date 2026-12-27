@@ -1,7 +1,5 @@
 //! Bevy `Text2d` renderer for the renderer-neutral composed cell buffer.
 
-use std::fmt::Write;
-
 use bevy::image::{ImageFilterMode, ImageSampler};
 use bevy::platform::collections::HashMap;
 use bevy::prelude::*;
@@ -30,9 +28,6 @@ const FRAME_MARGIN: i32 = 4;
 pub(super) const CELL_FONT_BYTES: &[u8] = include_bytes!("../../assets/fonts/unscii-8.ttf");
 /// Unscii-8 is an 8 px pixel font, drawn at twice its size.
 const CELL_FONT_SIZE: f32 = 16.0;
-
-#[derive(Component)]
-struct HudText;
 
 /// The text entity drawing one frame slot (see `RenderBuffers`): the map
 /// position it shows changes as the frame follows the player.
@@ -147,7 +142,7 @@ impl Plugin for TextRendererPlugin {
                     place_object_sprites,
                     spawn_effect_sprites.run_if(effect_sprites_missing),
                     place_effect_sprites,
-                    update_hud,
+                    super::hud::update,
                     super::settings::draw_settings,
                     super::settings::draw_compass,
                 )
@@ -278,24 +273,7 @@ pub(super) fn setup(
     commands.insert_resource(rules.map_or_else(TurnedGlyphs::default, |rules| {
         TurnedGlyphs::from_rules(&rules)
     }));
-    commands.spawn((
-        HudText,
-        UiTargetCamera(camera),
-        Text::new(String::with_capacity(256)),
-        // Plain ASCII: Bevy's default font is narrower than the square
-        // cell font and keeps the HUD on two lines.
-        TextFont {
-            font_size: FontSize::Px(15.0),
-            ..default()
-        },
-        Node {
-            position_type: PositionType::Absolute,
-            top: Val::Px(8.0),
-            left: Val::Px(8.0),
-            right: Val::Px(8.0),
-            ..default()
-        },
-    ));
+    super::hud::spawn(&mut commands, camera, font);
     super::settings::spawn_settings_ui(&mut commands, camera);
 }
 
@@ -374,6 +352,15 @@ fn spawn_object_sprites(world: &mut World) {
     let camera = *world.resource::<ViewCamera>();
     let font = world.resource::<CellFont>().0.clone();
     for object in missing {
+        // The small, player-bound facing triangle should read as a separate
+        // marker even when its animation puts it right against the player.
+        let marker = world.get::<BoundTo>(object.entity).is_some()
+            && world.get::<DirectionTile>(object.entity).is_some();
+        let size = if marker {
+            CELL_FONT_SIZE / 2.0
+        } else {
+            CELL_FONT_SIZE
+        };
         let sprite = world
             .spawn((
                 // Hidden until the placement pass fills in the glyph this frame.
@@ -387,7 +374,7 @@ fn spawn_object_sprites(world: &mut World) {
                 TextLayout::justify(Justify::Center),
                 TextFont {
                     font: font.clone().into(),
-                    font_size: FontSize::Px(CELL_FONT_SIZE),
+                    font_size: FontSize::Px(size),
                     ..default()
                 },
                 TextColor(object.cell.color.into()),
@@ -701,81 +688,6 @@ fn view_translation(camera: &ViewCamera, map: Vec2) -> Vec3 {
 /// same shape, so the swap is not seen; at rest glyphs are upright.
 fn glyph_rotation(camera: &ViewCamera) -> Quat {
     Quat::from_rotation_z(camera.quarter_remainder())
-}
-
-#[allow(clippy::too_many_arguments)]
-#[allow(clippy::type_complexity)]
-fn update_hud(
-    turn: Res<TurnState>,
-    grid: Res<MapGrid>,
-    extruded_walls: Option<Res<ExtrudedWalls>>,
-    players: Query<(&Pos, &Tokens, Option<&Inventory>, Option<&Health>), With<Player>>,
-    keys: Query<(), With<Key>>,
-    enemies: Query<Entity, (With<Enemy>, Without<DestroyRequested>)>,
-    collisions: Res<CollisionBuffer>,
-    motion: Option<Res<MotionStyle>>,
-    operator: Option<Res<CameraOperator>>,
-    scheme: Option<Res<ControlScheme>>,
-    mut hud: Query<&mut Text, With<HudText>>,
-) {
-    let scheme = scheme.map_or(ControlScheme::default(), |scheme| *scheme);
-    let health = players.iter().next().and_then(|(.., health)| health);
-    let (position, tokens, held_keys) = players
-        .iter()
-        .next()
-        .map(|(pos, tokens, inventory, ..)| {
-            let held_keys = inventory.map_or(0, |inventory| {
-                inventory
-                    .0
-                    .iter()
-                    .filter(|&&item| keys.contains(item))
-                    .count()
-            });
-            (pos.0, tokens.count, held_keys)
-        })
-        .unwrap_or((IVec2::ZERO, 0, 0));
-    for mut text in hud.iter_mut() {
-        text.0.clear();
-        match scheme {
-            ControlScheme::Keyboard => writeln!(
-                text.0,
-                "PavEcsGame Lite Bevy port | arrows/WASD | Q/E turn | Z/X zoom{} | M motion: {} | Esc settings",
-                if extruded_walls.is_some() {
-                    " | wheel zoom"
-                } else {
-                    ""
-                },
-                motion.as_ref().map_or("off", |motion| motion.name()),
-            ),
-            ControlScheme::Touch => writeln!(
-                text.0,
-                "PavEcsGame Lite Bevy port | swipe to step, hold to walk | pinch zoom | twist turns view"
-            ),
-        }
-        .expect("writing to String cannot fail");
-        write!(
-            text.0,
-            "Tick {} | {} | map {}x{} | player ({},{}) | tokens {} | keys {} | enemies {} | bumps {} | N portals: {}",
-            turn.tick,
-            turn.phase_name(),
-            grid.width,
-            grid.height,
-            position.x,
-            position.y,
-            tokens,
-            held_keys,
-            enemies.iter().count(),
-            collisions.0.len(),
-            operator
-                .as_ref()
-                .map_or("off", |operator| operator.portal_turn.name()),
-        )
-        .expect("writing to String cannot fail");
-        if let Some(health) = health {
-            write!(text.0, "\nhp {}/{}", health.hp, health.max)
-                .expect("writing to String cannot fail");
-        }
-    }
 }
 
 // Used by the 3D walls renderer, which the web build leaves out.

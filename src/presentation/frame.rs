@@ -2,7 +2,7 @@ use bevy::prelude::*;
 
 use super::DynamicLight;
 use crate::foundation::portal::CellTransform;
-use crate::lighting::{dimmed, light_color, DARK_MAGENTA, DARK_RED, MAGENTA};
+use crate::lighting::{self, dimmed, light_color, DARK_MAGENTA, MAGENTA};
 use crate::model::*;
 
 /// Colour of a portal's threshold and of portal walls seen from behind or
@@ -177,6 +177,11 @@ pub fn compose_frame(
     }
 
     let light_at = |p: IVec2| {
+        // While the opening layout replaces the player's sight, light its
+        // letters evenly, independent of lamps scattered across the map.
+        if !remembers {
+            return LightCell::of(LightKind::None, 28);
+        }
         grid.idx(p)
             .and_then(|i| dynamic.data.get(i))
             .copied()
@@ -197,7 +202,7 @@ pub fn compose_frame(
         } else if borders_known_background(&buffers, &known, position) {
             buffers.current[index] = RenderCell {
                 ch: '?',
-                color: DARK_RED,
+                color: Rgb::new(121, 63, 62),
                 depth: 0,
             };
         }
@@ -317,7 +322,7 @@ pub fn compose_mark_arrows(
 
 /// Lights frame cell `cell` at `position`, seen now through `seen` or else
 /// remembered: an empty one becomes floor (or a portal's threshold), and an
-/// object's glyph takes the light's colour (or a portal's).
+/// object's glyph takes the local light, retaining its identifying tint.
 fn light_cell(
     cell: &mut RenderCell,
     seen: Option<SeenCell>,
@@ -341,7 +346,8 @@ fn light_cell(
         }
     } else {
         let light = light_at(position);
-        shade(cell, is_hex_pos(position), dimmed(light_color(&light)));
+        shade(cell, is_hex_pos(position), light_color(&light));
+        cell.color = dimmed(cell.color);
         if occupied && grid.portal_at(position).is_some() {
             cell.color = REMEMBERED_PORTAL_COLOR;
         }
@@ -450,10 +456,21 @@ fn shade(cell: &mut RenderCell, floor: bool, color: Rgb) {
     if cell.ch == ' ' || cell.ch == '\0' {
         if floor {
             cell.ch = '.';
-            cell.color = color;
+            // Subdued stipple leaves the actors and wall outlines legible.
+            cell.color = Rgb::BLACK.lerp(color, 115);
         }
     } else {
-        cell.color = color;
+        // Retain the information in the glyph's own colour (enemy mood,
+        // items and exits). Portal and combat overlays still take priority.
+        cell.color = match cell.color {
+            lighting::GRAY => color,
+            lighting::DARK_GRAY => dimmed(color),
+            lighting::WHITE if cell.ch == '@' => Rgb::new(255, 248, 222),
+            lighting::WHITE => color,
+            lighting::YELLOW => color.lerp(Rgb::new(255, 195, 65), 220),
+            lighting::DARK_RED => color.lerp(Rgb::new(222, 72, 62), 200),
+            tint => color.lerp(tint, 210),
+        };
     }
 }
 

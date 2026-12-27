@@ -21,3 +21,8 @@ export function queryArguments(search, schema) {
 export function startup_arguments(schema) {
   return JSON.stringify(queryArguments(window.location.search, JSON.parse(schema)));
 }
+
+export function canvas_size() {
+  const canvas = document.getElementById("bevy");
+  return new Uint32Array([canvas.clientWidth, canvas.clientHeight]);
+}

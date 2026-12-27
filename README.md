@@ -401,7 +401,7 @@ included: they animate their offset from the parent with the same moves,
 along an orbit around it, so a turn swings them around the parent along the
 shorter arc.
 
-The debug performance panel is visible by default and toggles with `F3`. It
+The debug performance panel starts hidden and toggles with `F3`. It
 shows smoothed FPS/frame time, process and system CPU/RAM, entity count, text
 cells updated by the renderer, and whether unfinished animations still hold
 the next turn.
@@ -490,9 +490,14 @@ cargo install wasm-bindgen-cli --version 0.2.128 --locked  # match Cargo.lock
 cargo build --profile web --target wasm32-unknown-unknown
 wasm-bindgen --no-typescript --target web --out-dir dist --out-name gridvail \
   target/wasm32-unknown-unknown/web/pav_ecs_game_bevy_port.wasm
-cp web/index.html dist/ && mkdir -p dist/assets && cp -r assets/shaders dist/assets/
+cp -r web/index.html web/title dist/ && mkdir -p dist/assets && cp -r assets/shaders dist/assets/
 python3 -m http.server -d dist 8000
 ```
+
+The web title screen supports mouse, touch, or Up/Down and Enter. Settings
+here choose launch options for the next game. A URL with a query string
+(such as `?map=arena`) starts play directly. The title art, wordmark, and
+Jersey 10 font (SIL Open Font License) ship in `web/title/`.
 
 On touch screens, swipe to take a step and keep the finger down to keep
 walking; slide it another way to turn (from wherever it is, the way it last moved). A swipe that would attack
