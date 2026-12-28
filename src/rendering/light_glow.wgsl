@@ -31,7 +31,14 @@ fn fragment(in: VertexOutput) -> @location(0) vec4<f32> {
     let mark = (1.0 - smoothstep(0.4, 1.1, near)) * (1.0 - smoothstep(radius - 0.5, radius, far));
     let ink = vec3<f32>(0.014, 0.008, 0.009) * mark * select(0.45, 1.0, major) * min(camera.w, 1.0);
 
+    // Overlapping lamps can wash out the glyphs underneath this additive
+    // layer. Keep ordinary lantern light and roll off brighter peaks,
+    // scaling all channels together to preserve the colour of the glow.
+    let peak = max(air.r, max(air.g, air.b));
+    let excess = max(peak - 0.065, 0.0);
+    let glow = air * ((peak - excess + excess / (1.0 + 30.0 * excess)) / max(peak, 0.00001));
+
     // Cut a fine seam into the lantern haze along each cell edge.
     let tile = 0.76 + 0.24 * smoothstep(0.0, 1.4, near);
-    return vec4<f32>(ink + select(vec3<f32>(0.0), air * tile, on_texture(uv)), 1.0);
+    return vec4<f32>(ink + select(vec3<f32>(0.0), glow * tile, on_texture(uv)), 1.0);
 }
