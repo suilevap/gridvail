@@ -212,6 +212,39 @@ fn static_light_rebuilds_only_on_change() {
 }
 
 #[test]
+fn a_key_keeps_its_colour_in_lantern_light_and_dims_in_memory() {
+    let mut app = test_app::headless();
+    let mut light = DynamicLight::sized(64);
+    light.data.fill(LightCell::of(LightKind::None, 33));
+    app.insert_resource(light)
+        .insert_resource(RenderBuffers::new(8, 8));
+    let seen = Vis::VISIBLE | Vis::KNOWN;
+    app.world_mut().spawn((
+        Player(0),
+        Pos(IVec2::ZERO),
+        visibility(&[
+            (IVec2::ZERO, seen),
+            (IVec2::X, seen),
+            (IVec2::new(2, 0), Vis::KNOWN),
+        ]),
+    ));
+    for x in [1, 2] {
+        app.world_mut()
+            .spawn((Pos(IVec2::new(x, 0)), Glyph::new('♀', 0, YELLOW)));
+    }
+    app.world_mut().run_system_once(compose_frame).unwrap();
+    let buffers = app.world().resource::<RenderBuffers>();
+    let key = buffers.current[1].color;
+    assert!(key.r > key.g && key.g > key.b);
+    assert_ne!(key, buffers.light[1]);
+    assert!(
+        key.r > buffers.current[0].color.r,
+        "stands out from the floor"
+    );
+    assert_eq!(buffers.current[2].color, crate::lighting::dimmed(key));
+}
+
+#[test]
 fn every_glyph_entity_is_an_object_above_the_ground() {
     let mut app = test_app::headless();
     app.insert_resource(DynamicLight::sized(64))

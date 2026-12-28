@@ -1,6 +1,6 @@
 // Decides what a web build run publishes, from the event that started it.
 // Previews use the branch's own commit, never GitHub's trial merge with
-// main, so a pull request with merge conflicts still gets its preview.
+// main. The workflow runs only for same-repository pull requests.
 //
 // Outputs:
 //   dest    "." (site root, main), "pr/<n>" (a preview), or "" (nothing)
@@ -19,7 +19,7 @@ module.exports = async ({ context, core }) => {
     core.notice(remove ? `Remove pr/${pr}` : dest ? `Publish ${dest} from ${sha.slice(0, 7)}` : 'Nothing to publish');
   };
 
-  if (context.eventName === 'pull_request_target') {
+  if (context.eventName === 'pull_request') {
     const pr = context.payload.pull_request;
     // Fork branches are not ours to build with a write token around.
     if (pr.head.repo?.full_name !== `${owner}/${repo}`) return set({});

@@ -401,7 +401,7 @@ included: they animate their offset from the parent with the same moves,
 along an orbit around it, so a turn swings them around the parent along the
 shorter arc.
 
-The debug performance panel is visible by default and toggles with `F3`. It
+The debug performance panel starts hidden and toggles with `F3`. It
 shows smoothed FPS/frame time, process and system CPU/RAM, entity count, text
 cells updated by the renderer, and whether unfinished animations still hold
 the next turn.
@@ -479,7 +479,8 @@ on every push to `main` and publishes it to GitHub Pages, served from the
 preview at `https://suilevap.github.io/gridvail/pr/<number>/`, linked in a
 comment on the pull request, rebuilt on every push to its branch, and removed
 when the pull request closes. Previews are built from the branch's own
-commit, not merged with `main`, so merge conflicts do not hold them up. Changes that only touch docs (`**.md`), `tests/`,
+commit. GitHub waits for merge conflicts to be resolved before starting a
+`pull_request` build. Changes that only touch docs (`**.md`), `tests/`,
 `tools/` or `.claude/` build nothing, and the `no-preview` label skips a
 pull request's build. `gh-pages` is kept to a single commit. The page's bottom-right corner shows
 the commit and UTC time of the build it serves ("dev" for a local build). To build locally:
@@ -490,9 +491,14 @@ cargo install wasm-bindgen-cli --version 0.2.128 --locked  # match Cargo.lock
 cargo build --profile web --target wasm32-unknown-unknown
 wasm-bindgen --no-typescript --target web --out-dir dist --out-name gridvail \
   target/wasm32-unknown-unknown/web/pav_ecs_game_bevy_port.wasm
-cp web/index.html dist/ && mkdir -p dist/assets && cp -r assets/shaders dist/assets/
+cp -r web/index.html web/title dist/ && mkdir -p dist/assets && cp -r assets/shaders dist/assets/
 python3 -m http.server -d dist 8000
 ```
+
+The web title screen supports mouse, touch, or Up/Down and Enter. Settings
+here choose launch options for the next game. A URL with a query string
+(such as `?map=arena`) starts play directly. The title art, wordmark, and
+Jersey 10 font (SIL Open Font License) ship in `web/title/`.
 
 On touch screens, swipe to take a step and keep the finger down to keep
 walking; slide it another way to turn (from wherever it is, the way it last moved). A swipe that would attack

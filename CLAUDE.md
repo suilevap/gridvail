@@ -20,12 +20,10 @@ WebAssembly and publishes it to GitHub Pages from the `gh-pages` branch:
   link in a comment on the pull request, rebuilds it on every push to the
   branch (about 7–10 minutes) and removes it when the pull request closes.
 
-A preview is built from the branch's own commit, not merged with `main`, so
-it shows exactly what the branch does, and a pull request with merge
-conflicts still gets one. Previews run `main`'s copy of the workflow
-(`pull_request_target`), so a pull request that changes
-`.github/workflows/pages.yml` or `.github/scripts/` only affects previews once
-it is merged.
+The `pull_request` workflow checks out the branch's own commit for the
+build. GitHub waits for merge conflicts to be resolved before running it.
+Only branches in this repository get previews. The jobs that publish and
+remove previews run the base branch's scripts.
 
 The page's bottom-right corner names the build it serves (`PR #<n> · <sha>`
 for a preview), so a reviewer can tell whether the latest push is live yet.

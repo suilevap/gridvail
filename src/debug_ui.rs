@@ -10,7 +10,7 @@ use bevy::{
 };
 
 use crate::{
-    model::{RenderBuffers, TurnPacing, TurnState},
+    model::{CollisionBuffer, MapGrid, Player, Pos, RenderBuffers, Tokens, TurnPacing, TurnState},
     rendering::TextRenderStats,
     schedule::{GamePhase, StartupPhase},
 };
@@ -27,8 +27,7 @@ struct PerformancePanelState {
 impl Default for PerformancePanelState {
     fn default() -> Self {
         Self {
-            // Phones have no F3 to close it, so the web build starts without.
-            visible: !cfg!(target_family = "wasm"),
+            visible: false,
             refresh: Timer::from_seconds(0.25, TimerMode::Repeating),
         }
     }
@@ -76,7 +75,7 @@ fn setup(
         BackgroundColor(Color::srgba(0.02, 0.02, 0.02, 0.88)),
         Node {
             position_type: PositionType::Absolute,
-            top: Val::Px(8.0),
+            top: Val::Px(54.0),
             right: Val::Px(8.0),
             padding: UiRect::all(Val::Px(8.0)),
             ..default()
@@ -112,6 +111,9 @@ fn update_panel(
     diagnostics: Res<DiagnosticsStore>,
     turn: Res<TurnState>,
     pacing: Res<TurnPacing>,
+    grid: Res<MapGrid>,
+    players: Query<(&Pos, &Tokens), With<Player>>,
+    collisions: Res<CollisionBuffer>,
     buffers: Res<RenderBuffers>,
     render_stats: Res<TextRenderStats>,
     mut panel: Single<&mut Text, With<PerformancePanel>>,
@@ -126,6 +128,10 @@ fn update_panel(
     let entities = latest(&diagnostics, &EntityCountDiagnosticsPlugin::ENTITY_COUNT);
     let [process_cpu, process_memory, system_cpu, system_memory] = system_usage(&diagnostics);
 
+    let (pos, tokens) = players
+        .iter()
+        .next()
+        .map_or((IVec2::ZERO, 0), |(pos, tokens)| (pos.0, tokens.count));
     panel.0.clear();
     write!(
         panel.0,
@@ -134,10 +140,17 @@ fn update_panel(
          CPU process {process_cpu:>5.1}% | system {system_cpu:>5.1}%\n\
          RAM process {process_memory:>5.2} GiB | system {system_memory:>5.1}%\n\
          Entities {:>5.0} | text cells {:>4}/{}\n\
+         Map {}x{} | player ({},{}) | tokens {} | bumps {}\n\
          Turn {} {} | ",
         entities,
         render_stats.changed_cells,
         buffers.current.len(),
+        grid.width,
+        grid.height,
+        pos.x,
+        pos.y,
+        tokens,
+        collisions.0.len(),
         turn.tick,
         turn.phase_name(),
     )

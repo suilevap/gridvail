@@ -2,40 +2,115 @@
 <html lang="en">
 <head>
   <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Gridvail</title>
+  <link rel="preload" href="./gridvail_bg.wasm" as="fetch" crossorigin>
+  <link rel="stylesheet" href="./title/menu.css">
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath fill='%23100d10' d='M0 0H16V16H0z'/%3E%3Cpath fill='%23f65042' d='M2 3H4V2H14V5H5V11H11V9H8V7H14V14H4V13H2z'/%3E%3C/svg%3E">
   <style>
-    html, body { margin: 0; height: 100%; background: #000; color: #aaa; font: 14px monospace; }
+    html, body { margin: 0; height: 100%; background: #09080b; color: #efe4cf; font: 14px monospace; }
     #bevy { display: block; width: 100%; height: 100%; outline: none; touch-action: none; }
-    #status { position: fixed; inset: 0; display: grid; place-items: center; pointer-events: none; }
-    #build { position: fixed; right: 6px; bottom: 4px; font-size: 10px; color: #555; pointer-events: none; }
+    #status:not(:empty) { position: fixed; inset: 0; display: grid; place-content: center; padding: 2em; background: #09080b; }
+    #build { position: fixed; right: 8px; bottom: 1px; font-size: 10px; color: #837878; pointer-events: none; }
   </style>
 </head>
 <body>
-  <canvas id="bevy" tabindex="0"></canvas>
-  <div id="status">Loading…</div>
-  <!-- CI fills in the commit and build time; a local build shows "dev". -->
+  <canvas id="bevy" tabindex="-1" aria-label="Gridvail dungeon"></canvas>
+  <main id="title" hidden>
+    <div class="landscape"></div>
+    <canvas id="embers" aria-hidden="true"></canvas>
+    <section class="start">
+      <h1><img src="./title/gridvail.svg" alt="Gridvail"></h1>
+      <div class="subtitle">ASCII Roguelike</div>
+      <nav aria-label="Main menu">
+        <button id="play">
+          <svg viewBox="0 0 16 16"><path d="M0 0H4V1H5V2H6V3H7V4H8V5H9V4H10V3H11V2H12V1H13V0H16V4H15V5H14V6H13V7H12V8H11V9H10V10H11V11H12V10H13V9H15V11H14V12H13V13H14V14H16V16H13V15H12V14H11V15H9V13H10V12H9V11H8V10H7V11H6V12H5V13H6V15H4V14H3V15H2V16H0V14H1V13H2V12H1V11H0V9H2V10H3V11H4V10H5V9H4V8H3V7H2V6H1V5H0ZM2 2V4H3V5H4V6H5V7H6V8H7V6H6V5H5V4H4V3H3V2ZM14 2H13V3H12V4H11V5H10V6H9V8H10V7H11V6H12V5H13V4H14Z"/></svg>
+          New game
+        </button>
+        <button aria-controls="guide">
+          <svg viewBox="0 0 16 16"><path d="M0 2H2V1H7V2H9V1H14V2H16V14H10V15H6V14H0ZM2 3V12H6V13H7V4H6V3ZM14 3H10V4H9V13H10V12H14Z"/></svg>
+          How to play
+        </button>
+        <button aria-controls="settings">
+          <svg viewBox="0 0 16 16"><path d="M6 0H10V2H12V1H14V2H15V4H14V6H16V10H14V12H15V14H14V15H12V14H10V16H6V14H4V15H2V14H1V12H2V10H0V6H2V4H1V2H2V1H4V2H6ZM6 5V6H5V10H6V11H10V10H11V6H10V5Z"/></svg>
+          Settings
+        </button>
+      </nav>
+    </section>
+    <div class="hints">
+      <kbd>↑</kbd><kbd>↓</kbd> Navigate
+      <kbd>Enter</kbd> Select
+    </div>
+    <button id="fullscreen" aria-label="Enter fullscreen" title="Fullscreen (F)" hidden>
+      <svg viewBox="0 0 16 16"><path d="M1 1H7V3H3V7H1ZM15 1V7H13V3H9V1ZM1 15V9H3V13H7V15ZM15 15H9V13H13V9H15Z"/></svg>
+    </button>
+    <dialog id="guide" aria-labelledby="guide-title">
+      <h2 id="guide-title">How to play</h2>
+      <p>You are <b>@</b>. Find keys <b>♀</b>, unlock doors <b>+</b> and reach the exit <b>&gt;</b>. The small marker shows which way you face.</p>
+      <dl>
+        <dt>WASD / arrows</dt><dd>Move or attack</dd>
+        <dt>Hold a direction</dt><dd>Aim, release to strike</dd>
+        <dt>Space</dt><dd>Cancel an attack</dd>
+        <dt>Q / E</dt><dd>Rotate the view</dd>
+        <dt>Z / X</dt><dd>Zoom out / in</dd>
+        <dt>Esc</dt><dd>Game settings</dd>
+      </dl>
+      <p>On touch screens, swipe to step, hold to walk or aim, and lift to strike. Pinch to zoom and twist to rotate.</p>
+      <p>Watch for red strike zones. Step away or knock the attacker back before the next turn.</p>
+      <button class="back">‹ Back</button>
+    </dialog>
+    <dialog id="settings" aria-labelledby="settings-title">
+      <h2 id="settings-title">Settings</h2>
+      <form id="options" autocomplete="off">
+        <label>Walls <select name="walls"><option>Flat</option><option>Stacked</option><option>Leaning</option></select></label>
+        <label>Light <select name="light"><option>Glow</option><option>Smooth</option><option>Flat</option></select></label>
+        <label>Compass <select name="compass"><option value="when-turned">When turned</option><option>Always</option><option>Off</option></select></label>
+        <label>Intro <select name="intro"><option>Title</option><option>Noise</option><option>Off</option></select></label>
+      </form>
+      <button class="back">‹ Back</button>
+    </dialog>
+  </main>
+  <div id="status" role="status"></div>
+  <!-- CI fills in the commit and build time. -->
   <div id="build" data-sha="__BUILD_SHA__" data-time="__BUILD_TIME__"></div>
   <script type="module">
-    import init from "./gridvail.js";
-    const status = document.getElementById("status");
-    const canvas = document.getElementById("bevy");
     const build = document.getElementById("build");
     build.textContent = build.dataset.sha.startsWith("__")
-      ? "dev"
+      ? "v0.1.0 · dev"
       : `${build.dataset.sha} · ${build.dataset.time}`;
-    console.info("Gridvail build:", build.textContent);
-    canvas.focus();
-    // Bevy's winit loop throws a control-flow "exception" once running; that is expected.
-    init().catch((e) => {
-      if (!String(e).includes("Using exceptions for control flow")) {
-        status.textContent = "Failed to start: " + e;
-        throw e;
+
+    const title = document.getElementById("title");
+    const status = document.getElementById("status");
+    const canvas = document.getElementById("bevy");
+
+    async function play() {
+      title.remove();
+      status.className = "loading";
+      status.textContent = "Entering the dungeon…";
+      canvas.focus();
+      try {
+        const { default: init } = await import("./gridvail.js");
+        await init();
+      } catch (error) {
+        // winit throws a control-flow exception once its loop is running.
+        if (!String(error).includes("Using exceptions for control flow")) {
+          status.className = "";
+          status.textContent = "Failed to start: " + error;
+          throw error;
+        }
       }
-    });
-    requestAnimationFrame(function hide() {
-      if (canvas.width > 0 && canvas.width !== 300) status.remove(); else requestAnimationFrame(hide);
-    });
+      status.remove();
+    }
+
+    // Preserve direct links into a game. Older PR build workflows only
+    // copy index.html and the wasm bundle, so they can still launch too.
+    if (location.search) {
+      await play();
+    } else {
+      const titleModule = await import("./title/menu.mjs").catch(() => null);
+      if (titleModule) titleModule.menu(play);
+      else await play();
+    }
   </script>
 </body>
 </html>

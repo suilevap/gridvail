@@ -10,6 +10,7 @@
 
 use bevy::prelude::*;
 
+use super::hud::{BONE, EMBER, INK, RULE};
 use crate::animation::MotionStyle;
 use crate::camera::{CameraOperator, PortalTurn};
 use crate::model::*;
@@ -38,19 +39,23 @@ pub(super) fn spawn_settings_ui(commands: &mut Commands, camera: Entity) {
         UiTargetCamera(camera),
         Text::new(String::with_capacity(256)),
         TextFont {
-            font_size: FontSize::Px(16.0),
+            font_size: FontSize::Px(14.0),
             ..default()
         },
         Node {
             position_type: PositionType::Absolute,
-            top: Val::Percent(35.0),
-            left: Val::Percent(30.0),
-            padding: UiRect::all(Val::Px(12.0)),
+            top: Val::Percent(50.0),
+            left: Val::Percent(50.0),
+            width: Val::Px(344.0),
+            max_width: Val::Vw(96.0),
+            padding: UiRect::all(Val::Px(15.0)),
             border: UiRect::all(Val::Px(1.0)),
             ..default()
         },
-        BackgroundColor(Color::srgba(0.02, 0.02, 0.02, 0.95)),
-        BorderColor::all(Color::srgb(0.5, 0.5, 0.5)),
+        UiTransform::from_translation(Val2::percent(-50.0, -50.0)),
+        TextColor(BONE),
+        BackgroundColor(INK),
+        BorderColor::all(EMBER),
         ZIndex(200),
         Visibility::Hidden,
     ));
@@ -61,23 +66,22 @@ pub(super) fn spawn_settings_ui(commands: &mut Commands, camera: Entity) {
             Node {
                 position_type: PositionType::Absolute,
                 right: Val::Px(16.0),
-                bottom: Val::Px(16.0),
+                bottom: Val::Px(76.0),
                 width: Val::Px(COMPASS_SIZE),
                 height: Val::Px(COMPASS_SIZE),
-                border_radius: BorderRadius::MAX,
                 border: UiRect::all(Val::Px(1.0)),
                 ..default()
             },
-            BackgroundColor(Color::srgba(0.02, 0.02, 0.02, 0.8)),
-            BorderColor::all(Color::srgb(0.4, 0.4, 0.4)),
+            BackgroundColor(INK),
+            BorderColor::all(RULE),
             Visibility::Hidden,
         ))
         .with_children(|compass| {
             for (letter, direction, color) in [
-                ("N", Vec2::NEG_Y, Color::srgb(1.0, 0.3, 0.3)),
-                ("E", Vec2::X, Color::WHITE),
-                ("S", Vec2::Y, Color::WHITE),
-                ("W", Vec2::NEG_X, Color::WHITE),
+                ("N", Vec2::NEG_Y, EMBER),
+                ("E", Vec2::X, BONE),
+                ("S", Vec2::Y, BONE),
+                ("W", Vec2::NEG_X, BONE),
             ] {
                 compass.spawn((
                     CompassLetter(direction),
@@ -155,14 +159,14 @@ pub(super) fn settings_input(
 /// What each setting's value reads as in the menu.
 fn portal_turn_label(turn: PortalTurn) -> &'static str {
     match turn {
-        PortalTurn::WithTarget => "turn with the player",
+        PortalTurn::WithTarget => "follow player",
         PortalTurn::KeepNorth => "keep north up",
     }
 }
 
 fn compass_label(mode: CompassMode) -> &'static str {
     match mode {
-        CompassMode::WhenTurned => "when the view is turned",
+        CompassMode::WhenTurned => "when turned",
         CompassMode::Always => "always",
         CompassMode::Off => "off",
     }
@@ -203,12 +207,12 @@ pub(super) fn draw_settings(
             ("Walls", walls.name()),
             ("Light", light.name()),
         ];
-        let mut drawn = String::from("Settings (Esc closes)\n");
+        let mut drawn = String::from("[ SETTINGS ]       Esc to close\n");
         for (index, (name, value)) in lines.iter().enumerate() {
             let cursor = if index == menu.selected { '>' } else { ' ' };
             drawn.push_str(&format!("\n{cursor} {name}: < {value} >"));
         }
-        drawn.push_str("\n\nUp/Down choose, Left/Right change");
+        drawn.push_str("\n\n[W/S] Select   [A/D] Change");
         if text.0 != drawn {
             text.0 = drawn;
         }

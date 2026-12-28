@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { queryArguments, startup_arguments } from "./options.mjs";
+import { canvas_size, queryArguments, startup_arguments } from "./options.mjs";
 
 // These synthetic options demonstrate that JavaScript knows no game option names.
 const schema = [["--setting", "value"], ["--enabled", "flag"], ["--native-tool", "native"]];
@@ -31,5 +31,19 @@ test("Wasm bridge receives its schema from Rust and reads the browser URL", () =
     assert.deepEqual(JSON.parse(startup_arguments(JSON.stringify(schema))), ["--setting", "x", "--enabled"]);
   } finally {
     delete globalThis.window;
+  }
+});
+
+test("startup resolution uses the displayed size, not the canvas backing buffer", () => {
+  globalThis.document = {
+    getElementById(id) {
+      assert.equal(id, "bevy");
+      return { clientWidth: 390, clientHeight: 844, width: 300, height: 150 };
+    },
+  };
+  try {
+    assert.deepEqual(canvas_size(), new Uint32Array([390, 844]));
+  } finally {
+    delete globalThis.document;
   }
 });
