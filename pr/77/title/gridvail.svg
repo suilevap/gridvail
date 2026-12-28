@@ -1,0 +1,39 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 156 36" shape-rendering="crispEdges">
+  <defs>
+    <linearGradient id="bone" x2="0" y2="1">
+      <stop stop-color="#fff6df"/>
+      <stop offset=".5" stop-color="#f1e4c8"/>
+      <stop offset="1" stop-color="#ae8e77"/>
+    </linearGradient>
+    <pattern id="chips" width="23" height="12" patternUnits="userSpaceOnUse">
+      <g xml:space="preserve" font-family="monospace" font-weight="bold" font-size="2.6" fill="#5f3127">
+        <text y="2" opacity=".28">.:'  # .  ::: +</text>
+        <text y="5" opacity=".19">+ ..:.  . .#-</text>
+        <text y="8" opacity=".32">  +.-   : %  .+</text>
+        <text y="11" opacity=".22">. .   #. :-  :</text>
+      </g>
+      <path fill="#49292a" opacity=".4" d="M4 0h1v1H4zM5 1h1v1H5zM0 4h1v1H0zM13 6h1v1h-1zM8 9h1v1H8z"/>
+    </pattern>
+    <g id="letters" fill-rule="evenodd">
+      <!-- G -->
+      <path d="M0 5H2V3H4V1H19V0H21V10H19V8H17V6H7V22H9V24H14V17H10V15H12V13H23V15H21V32H19V30H17V28H6V26H4V24H2V22H0Z"/>
+      <!-- R -->
+      <path transform="translate(23 0)" d="M0 3H16V5H18V7H20V15H18V17H15V19H17V21H19V24H21V28H23V30H16V28H14V25H12V22H10V19H8V25H10V27H0V25H2V6H0ZM8 8V14H13V13H14V9H13V8Z"/>
+      <!-- I -->
+      <path transform="translate(46 0)" d="M0 3H11V5H9V25H11V27H0V25H2V5H0Z"/>
+      <!-- D -->
+      <path transform="translate(59 0)" d="M0 3H14V5H16V7H18V9H20V21H18V23H16V25H14V27H0V25H2V5H0ZM8 8V22H12V20H14V10H12V8Z"/>
+      <!-- V -->
+      <path transform="translate(80 0)" d="M0 3H10V5H8V15H10V20H12V15H14V5H12V3H22V5H20V15H18V20H16V25H14V28H12V31H10V28H8V25H6V20H4V15H2V5H0Z"/>
+      <!-- A -->
+      <path transform="translate(101 0)" d="M0 25H2V11H4V7H6V5H8V3H16V5H18V9H20V25H22V27H12V25H14V20H8V25H10V27H0ZM8 15H14V11H13V8H10V10H8Z"/>
+      <path transform="translate(124 0)" d="M0 3H11V5H9V25H11V27H0V25H2V5H0Z"/>
+      <!-- L -->
+      <path transform="translate(137 0)" d="M0 3H11V5H9V7H8V23H15V21H17V19H19V32H17V30H15V28H0V26H2V5H0Z"/>
+    </g>
+  </defs>
+  <use xlink:href="#letters" y="3" fill="#46141b"/>
+  <use xlink:href="#letters" y="1.5" fill="#a2362d"/>
+  <use xlink:href="#letters" fill="url(#bone)"/>
+  <use xlink:href="#letters" fill="url(#chips)"/>
+</svg>
